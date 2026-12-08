@@ -3,37 +3,29 @@ import { ITEM_BY_ID } from './items.js'
 
 // The player's progress: money, the bag of unsold catches, the index of discoveries, the
 // equipped magnet, the best catch of the current hour and whether the tutorial is done.
-// localStorage carries guests and offline play; for a signed-in account the backend's save
-// (net.js) wins, and `owner` keeps one account's local copy out of another's.
+// It lives in memory only, nothing is stored in the browser: the backend's save (net.js) is the
+// only one, so guests and offline play are gone on reload. `owner` keeps one account's progress
+// out of another's when the player switches accounts without reloading.
 // Other modules (the shop) use getMoney/addMoney/spendMoney/onMoney and getMagnet/setMagnet.
 
-const KEY = 'cast-a-magnet:save:v1'
 const freshState = () => ({
-  owner: '', // account id this copy was last synced with, '' = guest play only
+  owner: '', // account id this progress was last synced with, '' = guest play only
   money: 0,
   bag: [], // catches: { uid, id, name, rarity, odds, kg, value, mutation, fav }
   index: {}, // "id|mutation" -> true
   tutorialDone: false,
   bestHour: null, // { hour, catch }
   magnet: null, // equipped magnet stats, null = the starter
+  owned: [], // bought magnet ids
+  rebirths: 0,
 })
 const state = freshState()
 
+// Earlier builds kept a copy in the browser: remove it.
 try {
-  Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}'))
+  localStorage.removeItem('cast-a-magnet:save:v1')
 } catch {
-  // A broken save starts fresh.
-}
-let timer = 0
-function persist() {
-  clearTimeout(timer)
-  timer = setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      // Storage full or blocked: play on unsaved.
-    }
-  }, 150)
+  // Storage blocked: there is nothing to remove.
 }
 
 const moneyListeners = new Set()
@@ -42,13 +34,11 @@ const emitMoney = () => moneyListeners.forEach((fn) => fn(state.money))
 export const getMoney = () => state.money
 export function addMoney(n) {
   state.money = Math.max(0, state.money + n)
-  persist()
   emitMoney()
 }
 export function spendMoney(n) {
   if (state.money < n) return false
   state.money -= n
-  persist()
   emitMoney()
   return true
 }
@@ -61,7 +51,6 @@ export function onMoney(fn) {
 // Backend sync hydrates the wallet after load.
 export function setMoney(n) {
   state.money = Math.max(0, n)
-  persist()
   emitMoney()
 }
 
@@ -71,18 +60,13 @@ export const getMagnet = () => ({ luck: 1, ...FISHING.magnet })
 export function setMagnet(m) {
   state.magnet = m
   Object.assign(FISHING.magnet, m)
-  persist()
 }
-if (state.magnet) Object.assign(FISHING.magnet, state.magnet)
 
 // The bag of unsold treasure. uid is local (the Sell window's selection), never saved.
 let nextUid = 1
 const tag = (c) => Object.assign(c, { uid: nextUid++ })
-if (!Array.isArray(state.bag)) state.bag = []
-state.bag.forEach(tag)
 const bagListeners = new Set()
 function bagChanged(reason) {
-  persist()
   bagListeners.forEach((fn) => fn(reason))
 }
 export function onBag(fn) {
@@ -125,7 +109,6 @@ export function onRecords(fn) {
   return () => recordListeners.delete(fn)
 }
 function recordsChanged() {
-  persist()
   recordListeners.forEach((fn) => fn())
 }
 
@@ -157,19 +140,15 @@ export function recordHourCatch(c) {
   const best = bestOfHour()
   if (best && best.odds >= c.odds) return false
   state.bestHour = { hour: hourStamp(), catch: c }
-  persist()
   return true
 }
 
 // --- Magnet shop (src/shop/, src/economy.js) --------------------------------------
 // Owned magnet ids (the free starter is implied by economy.js) and rebirths.
-state.owned ||= []
-state.rebirths ||= 0
 export const getOwnedMagnets = () => state.owned
 export function addOwnedMagnet(id) {
   if (state.owned.includes(id)) return
   state.owned.push(id)
-  persist()
 }
 export const getRebirths = () => state.rebirths
 
@@ -202,21 +181,10 @@ const freshProg = () => ({
   dailyLocal: { day: 0, last: -1, claimed: [] }, // Daily Login when the server is unreachable
 })
 const REPLACE = new Set(['potions', 'potionBag', 'bountyProgress']) // saved objects that replace, not merge
-{
-  const fresh = freshProg()
-  const old = state.prog && typeof state.prog === 'object' ? state.prog : {}
-  for (const k of Object.keys(fresh)) {
-    const v = old[k]
-    if (v === undefined || typeof v !== typeof fresh[k] || Array.isArray(v) !== Array.isArray(fresh[k]) || v === null) continue
-    fresh[k] = typeof fresh[k] === 'object' && !Array.isArray(v) && !REPLACE.has(k) ? { ...fresh[k], ...v } : v
-  }
-  state.prog = fresh
-}
+state.prog = freshProg()
 export const prog = () => state.prog
-export const saveProg = () => persist()
 export function setRebirths(n) {
   state.rebirths = Math.max(0, Math.floor(n) || 0)
-  persist()
 }
 // Server sync (src/net.js): what the backend stores, and hydrating from it.
 export const serverSnapshot = () => ({ ...structuredClone(state.prog), money: state.money, rebirths: state.rebirths, magnets: [...state.owned], magnet: state.magnet?.id || '', index: Object.keys(state.index), tutorialDone: state.tutorialDone, bag: state.bag.slice(-SELL.bagMax).map(packCatch) })
@@ -242,15 +210,14 @@ export function applyServer(doc, magnetStats) {
   recordsChanged()
 }
 
-// Marks the local copy as `userId`'s. True when it held another account's progress, which is
+// Marks the progress in memory as `userId`'s. True when it held another account's progress, which is
 // dropped first (economy.claimSave then refreshes everyone).
 export function claimOwner(userId) {
   const other = !!state.owner && state.owner !== userId
   if (other) {
-    Object.assign(state, freshState(), { owned: [], rebirths: 0, prog: freshProg() })
+    Object.assign(state, freshState(), { prog: freshProg() })
   }
   state.owner = userId
-  persist()
   return other
 }
 export function notifyReset() {

@@ -1,8 +1,9 @@
 // Colyseus link to Cast-a-magnet-backend (room "world"): loads and saves the player's
 // progress (economy.js snapshot), shares this player with the others in the room (look, pose,
 // pets, emote; remotePlayers.js draws them) and receives the treasure market (market.js), the
-// Daily Login calendar (ui/rewards.js) and Boxity event knobs. Never throws and never blocks
-// play: with no server (or an unreachable one) the game runs offline.
+// Daily Login calendar (ui/rewards.js), the leaderboards (leaderboards.js) and Boxity event
+// knobs. Never throws and never blocks play: with no server (or an unreachable one) the game
+// runs offline. This is the only save: nothing is stored in the browser.
 import { Client } from '@colyseus/sdk'
 import { NET, SERVER_URL } from './config.js'
 import {
@@ -210,10 +211,11 @@ function attach(room) {
   room.onMessage('serverError', () => {
     net.hydrated = false // the save exists but could not be read: never overwrite it
     console.warn('[net] the server could not read the saved progress; saving is off this session')
+    dispatch('serverError', {})
   })
   room.onMessage('market', applyMarket)
   // Messages other features listen for (onServer).
-  for (const t of ['daily', 'dailyResult', 'adRewardResult']) room.onMessage(t, (msg) => dispatch(t, msg))
+  for (const t of ['daily', 'dailyResult', 'adRewardResult', 'leaderboard']) room.onMessage(t, (msg) => dispatch(t, msg))
   room.onMessage('knobs', applyKnobs)
   room.onLeave(() => {
     if (net.room !== room) return

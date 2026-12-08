@@ -14,10 +14,9 @@ export function onProg(fn) {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
-// For modules that edit prog() themselves (src/ui/rewards.js): saves and notifies.
+// For modules that edit prog() themselves (src/ui/rewards.js): notifies (net.js then saves).
 export const markChanged = (reason) => changed(reason)
 function changed(reason) {
-  save.saveProg()
   for (const fn of listeners) {
     try {
       fn(reason)
@@ -305,7 +304,6 @@ export function tickProgression(dt, busy) {
     }
   }
   if (ran) changed('potion')
-  else save.saveProg()
   payBank += crewIncome() * secs
   const pay = Math.floor(payBank)
   if (pay > 0) {
