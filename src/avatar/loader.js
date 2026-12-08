@@ -13,16 +13,17 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
   Color,
   FrontSide,
+  Group,
+  Matrix4,
   MeshStandardMaterial,
   NearestFilter,
   NearestMipmapLinearFilter,
   SRGBColorSpace,
   TextureLoader,
+  Vector3,
 } from 'three'
 import { MATERIAL_PBR, PLAYER_DIMS, PROPORTIONS, RIG, RIG_HEIGHT, clamp } from '../config.js'
-import { AVATAR_SLOTS, assetUrl, composedSkinUrl, describeItem, isEquipped, itemUrls, partUrl, skinUrl } from './cdn.js'
-
-const HAT_LIFT = 0.8
+import { AVATAR_SLOTS, accessorySlots, accessoryUrls, assetUrl, composedSkinUrl, describeItem, isEquipped, itemUrls, partUrl, skinUrl } from './cdn.js'
 
 const gltfLoader = new GLTFLoader()
 const objLoader = new OBJLoader()
@@ -161,22 +162,18 @@ async function applyPart(root, slot, id) {
   target.geometry = geometry
 }
 
-async function applyItem(root, slot, id) {
-  const anchor = root.nodes[slot.attach]
-  if (!anchor) return
+async function loadItem(id, fallback) {
   const item = await describeItem(id)
-  const fallback = slot.type ? itemUrls(slot, id) : {}
   const urls = {
     mesh: assetUrl(item?.assetPaths?.mesh) || fallback.mesh,
     texture: assetUrl(item?.assetPaths?.texture) || fallback.texture,
   }
-  if (!urls.mesh) return
   let object
   try {
     object = await objLoader.loadAsync(urls.mesh)
   } catch (err) {
     console.warn('[avatarLoader] accessory failed to load', urls.mesh, err)
-    return
+    return null
   }
   let texture = null
   try {
@@ -192,11 +189,54 @@ async function applyItem(root, slot, id) {
       texture ? { map: texture, ...MATERIAL_PBR.PLAYER } : { color: '#cccccc', ...MATERIAL_PBR.PLAYER },
     )
   })
-  // Hats are authored for the portal rig, whose renderer parents them to the
-  // head bone lifted 0.8 up; at the bone origin they sink into the head.
-  if (slot.at) object.position.set(...slot.at)
-  else if (slot.key === 'hatId') object.position.set(0, HAT_LIFT, 0)
+  return object
+}
+
+// Hats are authored for the portal rig, whose renderer parents them to the head bone lifted
+// 0.8 up; at the bone origin they sink into the head.
+async function applyItem(root, slot, id) {
+  const anchor = root.nodes[slot.attach]
+  if (!anchor) return
+  const object = await loadItem(id, itemUrls(slot, id))
+  if (!object) return
+  object.position.set(...slot.at)
   anchor.add(object)
+}
+
+// Each bone's transform in model (rig unit) space. Call right after the rig loads, before any
+// pose or proportions: the rest-pose accessories are placed by its inverse.
+export function captureRest(root) {
+  root.updateMatrixWorld(true)
+  const toModel = root.matrixWorld.clone().invert()
+  const rest = {}
+  for (const [name, node] of Object.entries(root.nodes)) rest[name] = toModel.clone().multiply(node.matrixWorld)
+  return rest
+}
+
+// Neck, chest, waist, hand, shoes, held: authored in the body's rest pose, so their local matrix
+// on the bone is restInverse(bone) x translate(origin), mirrored across x for a pair's right side.
+async function applyAccessory(root, rest, slot, id, character) {
+  const object = await loadItem(id, accessoryUrls(slot, id))
+  if (!object) return
+  const bones = [{ name: slot.bone, mirror: false }]
+  if (slot.mirrorBone) bones.push({ name: slot.mirrorBone, mirror: !slot.mirroredFile })
+  const origin = new Matrix4().makeTranslation(...(slot.origin || [0, 0, 0]))
+  bones.forEach(({ name, mirror }, i) => {
+    const anchor = root.nodes[name]
+    if (!anchor || !rest[name]) return
+    const piece = i ? object.clone() : object
+    const local = rest[name].clone().invert()
+    const fitted = character?.matrix(name) // a custom character's head / torso box
+    if (fitted) local.copy(fitted)
+    else if (character?.anchor(name)) local.premultiply(new Matrix4().makeScale(...character.anchor(name)))
+    if (mirror) local.multiply(new Matrix4().makeScale(-1, 1, 1))
+    local.multiply(origin)
+    const holder = new Group() // undoes limb stretching for hands and shoes (applyProportions)
+    local.decompose(piece.position, piece.quaternion, piece.scale)
+    holder.add(piece)
+    anchor.add(holder)
+    if (!slot.inheritScale) (root.userData.unstretched ||= []).push(holder)
+  })
 }
 
 // A hat can insist on a head ('-1' = the stock one) because it is modelled
@@ -218,6 +258,7 @@ async function withForcedHead(equipped) {
 // `signal` (optional AbortSignal) lets a caller cancel a stale load.
 export async function attachEquippedAccessories(root, equipped, { signal, skinTextureUrl } = {}) {
   if (!root || !equipped) return
+  const rest = captureRest(root)
   try {
     ownMaterials(root)
     equipped = await withForcedHead(equipped)
@@ -230,9 +271,36 @@ export async function attachEquippedAccessories(root, equipped, { signal, skinTe
         slot.kind === 'part' ? applyPart(root, slot, equipped[slot.key]) : applyItem(root, slot, equipped[slot.key]),
       ),
     )
+    await attachRestAccessories(root, rest, equipped)
   } catch (err) {
     console.warn('[avatarLoader] equipping avatar failed', err)
   }
+}
+
+export function attachRestAccessories(root, rest, equipped, character) {
+  return Promise.all(
+    accessorySlots()
+      .filter((slot) => isEquipped(equipped[slot.field]))
+      .map((slot) => applyAccessory(root, rest, slot, equipped[slot.field], character)),
+  )
+}
+
+// Hats and back items on a custom character: fitted to its head / torso box where it says how.
+export function attachCharacterItems(root, equipped, character) {
+  return Promise.all(
+    AVATAR_SLOTS.filter((slot) => slot.kind === 'item' && isEquipped(equipped[slot.key])).map(async (slot) => {
+      const anchor = root.nodes[slot.attach]
+      if (!anchor) return
+      const object = await loadItem(equipped[slot.key], itemUrls(slot, equipped[slot.key]))
+      if (!object) return
+      const fitted = character.matrix(slot.attach)
+      if (fitted) {
+        const lift = slot.attach === 'Neck1' ? 5.6 : 0 // the docs' hat origin in model space
+        fitted.multiply(new Matrix4().makeTranslation(0, lift, 0)).decompose(object.position, object.quaternion, object.scale)
+      } else object.position.set(...slot.at)
+      anchor.add(object)
+    }),
+  )
 }
 
 function prop(proportions, key) {
@@ -266,4 +334,15 @@ export function applyProportions(root, proportions) {
   // proportionally wider, just taller.
   const unitScale = PLAYER_DIMS.height / RIG_HEIGHT
   root.scale.set(unitScale, unitScale * p.height, unitScale)
+
+  // Hands, shoes and held items follow position and rotation only.
+  const holders = root.userData.unstretched
+  if (!holders) return
+  root.updateMatrixWorld(true)
+  const size = new Vector3()
+  const whole = root.getWorldScale(new Vector3())
+  for (const holder of holders) {
+    holder.parent.getWorldScale(size)
+    holder.scale.set(whole.x / size.x, whole.y / size.y, whole.z / size.z)
+  }
 }

@@ -44,6 +44,9 @@ class PlayerAnimator {
     this.idleTime = 0
     this.airTime = 0
     this.bank = 0
+    // An extra pose (fishing: wind-up, throw, reel) blended over the result by overlayWeight.
+    this.overlay = new PoseBuffer()
+    this.overlayWeight = 0
   }
 
   dispose() {
@@ -59,6 +62,12 @@ class PlayerAnimator {
     this.resolveState(dt, input)
     this.writePose(dt, input)
     this.blend(dt)
+    if (this.overlayWeight > 0.001) {
+      const w = Math.min(1, this.overlayWeight)
+      const o = this.output.rotations
+      const v = this.overlay.rotations
+      for (let i = 0; i < o.length; i++) o[i] += (v[i] - o[i]) * w
+    }
     this.rig.applyPose(this.output)
     this.applyVisual(dt, input)
   }

@@ -17,9 +17,10 @@ export const inputState = {
 const NOTCH_PER_DELTA = [1 / 100, 1 / 3, 1]
 
 const held = new Set()
-const keyActions = new Map() // code -> fn, for one-shot keys (mode toggle, day/night...)
+const keyActions = new Map() // code -> [fn], for one-shot keys (mode toggle, day/night...)
 let orbiting = false // right-drag fallback where pointer lock is refused
 let canvas = null
+let clickClaim = null // fn(event) -> true when a game action takes this click (no pointer lock)
 const touch = { x: 0, z: 0, sprint: false }
 
 export const isLocked = () => !!canvas && document.pointerLockElement === canvas
@@ -30,9 +31,16 @@ export function requestLock() {
   if (r instanceof Promise) r.catch(() => {})
 }
 
-// Registers a one-shot key (fires on keydown, never on auto-repeat).
+// The fishing code claims left clicks on the world while the player stands on the spot.
+export function setClickClaim(fn) {
+  clickClaim = fn
+}
+
+// Registers a one-shot key (fires on keydown, never on auto-repeat). Several can share a key
+// (E at each stall); one returning true takes the press.
 export function onKey(code, fn) {
-  keyActions.set(code, fn)
+  if (!keyActions.has(code)) keyActions.set(code, [])
+  keyActions.get(code).push(fn)
 }
 
 function recomputeMove() {
@@ -74,7 +82,7 @@ export function install(showMenu, canvasEl) {
     }
     held.add(e.code)
     if (e.code === 'Space') inputState.jump = true
-    keyActions.get(e.code)?.()
+    keyActions.get(e.code)?.some((fn) => fn() === true)
     recomputeMove()
   })
   window.addEventListener('keyup', (e) => {
@@ -83,6 +91,7 @@ export function install(showMenu, canvasEl) {
   })
   window.addEventListener('pointerdown', (e) => {
     const onWorld = e.target === canvas
+    if (onWorld && e.button === 0 && clickClaim?.(e)) return
     if (e.button === 2 && !isLocked()) orbiting = true
     if (e.button === 0 && onWorld && e.pointerType === 'mouse') {
       // A click on the world takes the cursor (Esc gives it back; never on touch: there is no

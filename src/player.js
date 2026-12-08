@@ -1,8 +1,10 @@
 import { inputState } from './input.js'
+import { knobs } from './knobs.js'
 import { getYaw, syncYawToPlayer } from './camera.js'
 import { isFirstPerson } from './modes.js'
 import { RAPIER, alpha, onTick, world } from './physics.js'
 import { PHYSICS, PLAYER_DIMS, SPAWN, SPAWN_FACING } from './config.js'
+import { dockYaw, home, spawnOf } from './home.js'
 
 // The local player singleton, mutated in place. A kinematic Rapier capsule
 // driven by Rapier's KinematicCharacterController: it slides along walls,
@@ -17,6 +19,8 @@ export const player = {
   grounded: true,
   facing: SPAWN_FACING, // yaw the character model faces, radians
   dims: { ...PLAYER_DIMS },
+  locked: false, // true while fishing: no walking or jumping (facing is set by the fishing code)
+  speedScale: 1, // the Rebirth Shop's Walk Speed
 }
 
 const HALF = PLAYER_DIMS.height / 2 // capsule centre above the feet
@@ -45,7 +49,7 @@ export function createPlayerBody() {
   onTick(step)
 }
 
-export function resetPlayer(spawn = SPAWN, facing = SPAWN_FACING) {
+export function resetPlayer(spawn = spawnOf(home.dock), facing = dockYaw(home.dock)) {
   player.position.x = prev.x = player.renderPosition.x = spawn.x
   player.position.y = prev.y = player.renderPosition.y = spawn.y
   player.position.z = prev.z = player.renderPosition.z = spawn.z
@@ -95,12 +99,13 @@ function step(dt) {
   const fwdZ = -Math.cos(yaw)
   const rightX = Math.cos(yaw)
   const rightZ = -Math.sin(yaw)
-  const mv = inputState.move
+  const mv = player.locked ? { x: 0, z: 0 } : inputState.move
+  if (player.locked) inputState.jump = false
   const len = Math.hypot(mv.x, mv.z)
   const scale = len > 1 ? 1 / len : 1
   const wishX = (fwdX * mv.z + rightX * mv.x) * scale
   const wishZ = (fwdZ * mv.z + rightZ * mv.x) * scale
-  const speed = inputState.sprint ? PHYSICS.sprintSpeed : PHYSICS.walkSpeed
+  const speed = (inputState.sprint ? PHYSICS.sprintSpeed : PHYSICS.walkSpeed) * player.speedScale
 
   const rate = !player.grounded ? PHYSICS.airAccel : len > 0.01 ? PHYSICS.accel : PHYSICS.decel
   approach2D(player.velocity, wishX * speed, wishZ * speed, rate * dt)
@@ -113,7 +118,7 @@ function step(dt) {
   sinceGrounded = player.grounded ? 0 : sinceGrounded + dt
   let jumped = false
   if (jumpQueued > 0 && sinceGrounded <= PHYSICS.coyoteTime) {
-    player.velocity.y = PHYSICS.jumpSpeed
+    player.velocity.y = PHYSICS.jumpSpeed * Math.sqrt(knobs.jumpPower) // jumpPower scales the height
     jumpQueued = 0
     sinceGrounded = PHYSICS.coyoteTime + 1
     jumped = true
@@ -147,6 +152,7 @@ function step(dt) {
   }
 
   // The body turns toward its heading; in first person it always faces the view.
+  if (player.locked) return
   if (isFirstPerson()) player.facing = yaw + Math.PI
   else if (Math.hypot(wishX, wishZ) > 0.05) {
     player.facing = rotateTowards(player.facing, Math.atan2(wishX, wishZ), PHYSICS.turnSpeed * dt)

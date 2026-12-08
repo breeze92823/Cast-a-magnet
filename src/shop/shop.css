@@ -1,0 +1,501 @@
+/* Magnet shop (magnetShop.js): the MAGNETS window and the stall's "View Magnets" prompt. */
+.ms-root,
+.ms-prompt {
+  font-family: 'Fredoka', 'Arial Black', system-ui, sans-serif;
+  font-weight: 700;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  --u: clamp(5.4px, 0.95vmin, 11px);
+}
+.ms-root *,
+.ms-prompt * {
+  box-sizing: border-box;
+}
+.ms-root button {
+  font: inherit;
+  color: inherit;
+}
+.ms-root button,
+.ms-prompt {
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-root i svg,
+.ms-prompt i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ms-root[hidden] {
+  display: none;
+}
+
+/* --- Window ---------------------------------------------------------------------- */
+.ms-root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: rgba(6, 14, 30, 0.35);
+  touch-action: none;
+}
+.ms-win {
+  width: min(96vw, 980px);
+  height: min(92dvh, 660px);
+  display: flex;
+  flex-direction: column;
+  background: #121a2b;
+  border: calc(var(--u) * 0.6) solid #0a0f1b;
+  border-radius: calc(var(--u) * 2.4);
+  box-shadow: 0 calc(var(--u) * 1.2) 0 rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(255, 255, 255, 0.06) inset;
+  overflow: hidden;
+  animation: ms-pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes ms-pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+.ms-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.2);
+  min-height: calc(var(--u) * 7.5);
+  background:
+    repeating-linear-gradient(115deg, transparent 0 calc(var(--u) * 5), rgba(255, 255, 255, 0.1) calc(var(--u) * 5) calc(var(--u) * 6.5)),
+    linear-gradient(90deg, #e5383b 0%, #d8303c 42%, #2f6fe0 58%, #2558c8 100%);
+  border-bottom: calc(var(--u) * 0.5) solid #0a0f1b;
+}
+.ms-head-icon {
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  flex: none;
+  transform: rotate(-20deg);
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+}
+.ms-title {
+  font-size: calc(var(--u) * 4.4);
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: calc(var(--u) * 0.45) #0b1a3a;
+  paint-order: stroke fill;
+  text-shadow: 0 calc(var(--u) * 0.4) 0 #0b1a3a;
+}
+.ms-wallet {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4) calc(var(--u) * 0.4) calc(var(--u) * 0.6);
+  border-radius: 999px;
+  background: linear-gradient(#58d64a, #2f9d2b);
+  border: calc(var(--u) * 0.35) solid #0b3a14;
+  font-size: calc(var(--u) * 2.6);
+  -webkit-text-stroke: calc(var(--u) * 0.3) #0b3a14;
+  paint-order: stroke fill;
+}
+.ms-wallet i {
+  width: calc(var(--u) * 3.4);
+  height: calc(var(--u) * 3.4);
+}
+.ms-close {
+  flex: none;
+  width: max(44px, calc(var(--u) * 6));
+  height: max(44px, calc(var(--u) * 6));
+  border-radius: calc(var(--u) * 1.4);
+  background: linear-gradient(#ff5a5f, #d41f2e) !important;
+  border: calc(var(--u) * 0.45) solid #fff !important;
+  box-shadow: 0 0 0 calc(var(--u) * 0.35) #0a0f1b, 0 calc(var(--u) * 0.5) 0 #0a0f1b;
+  font-size: calc(var(--u) * 3.4) !important;
+  line-height: 1;
+}
+.ms-close:active,
+.ms-btn:active,
+.ms-action:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+.ms-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: calc(var(--u) * 1.2);
+  padding: calc(var(--u) * 1.2);
+}
+
+/* --- List ------------------------------------------------------------------------ */
+.ms-list {
+  flex: 1.5;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  padding-right: calc(var(--u) * 0.6);
+  scrollbar-width: thin;
+  scrollbar-color: #3b4766 transparent;
+}
+.ms-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  padding: calc(var(--u) * 1);
+  background: #1a2336;
+  border: calc(var(--u) * 0.35) solid #242f47;
+  border-radius: calc(var(--u) * 1.6);
+  cursor: pointer;
+}
+.ms-row.ms-is-selected {
+  border-color: #6aa8ff;
+}
+.ms-row.ms-is-equipped {
+  border-color: #2f8cff;
+  box-shadow: 0 0 0 calc(var(--u) * 0.25) #2f8cff inset;
+}
+.ms-icon {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 1.4);
+  background: radial-gradient(circle at 50% 40%, #2d3a57, #151d2e);
+  border: calc(var(--u) * 0.35) solid #2a3550;
+}
+.ms-is-equipped .ms-icon {
+  border-color: #fff;
+}
+.ms-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ms-icon img:not([src]) {
+  visibility: hidden;
+}
+.ms-num {
+  position: absolute;
+  left: calc(var(--u) * 0.6);
+  bottom: calc(var(--u) * 0.4);
+  font-size: calc(var(--u) * 1.7);
+  -webkit-text-stroke: calc(var(--u) * 0.25) #0b1a3a;
+  paint-order: stroke fill;
+}
+.ms-lock {
+  position: absolute;
+  right: calc(var(--u) * 0.3);
+  top: calc(var(--u) * 0.2);
+  font-size: calc(var(--u) * 2.2);
+  display: none;
+}
+.ms-is-locked .ms-lock {
+  display: block;
+}
+.ms-is-locked .ms-icon img {
+  filter: brightness(0.45) saturate(0.5);
+}
+.ms-info {
+  flex: 1;
+  min-width: 0;
+}
+.ms-name {
+  font-size: calc(var(--u) * 2.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-text-stroke: calc(var(--u) * 0.3) #0b1a3a;
+  paint-order: stroke fill;
+}
+.ms-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
+  margin-top: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 2.1);
+}
+.ms-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+}
+.ms-stats i {
+  display: inline-block;
+  width: calc(var(--u) * 2.6);
+  height: calc(var(--u) * 2.6);
+}
+.ms-luck {
+  color: #ffd93a;
+}
+.ms-kg {
+  color: #8fc8ff;
+}
+.ms-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.6);
+}
+.ms-price {
+  font-size: calc(var(--u) * 2.2);
+  min-height: calc(var(--u) * 2.6);
+  white-space: nowrap;
+}
+.ms-cash {
+  color: #7dff5a;
+}
+.ms-poor {
+  color: #ff6a6a;
+}
+.ms-reb {
+  color: #ff5d93;
+}
+.ms-tag {
+  padding: 0 calc(var(--u) * 0.8);
+  border-radius: 999px;
+  background: #1d4fb0;
+  border: 2px solid #6aa8ff;
+  font-size: calc(var(--u) * 1.5);
+}
+
+/* Buttons: BUY (green), BUY too poor (dim green), EQUIP (blue), EQUIPPED / REBIRTH (slate). */
+.ms-btn,
+.ms-action {
+  min-height: 44px;
+  border-radius: calc(var(--u) * 1.2) !important;
+  -webkit-text-stroke: calc(var(--u) * 0.3) #0b1a3a;
+  paint-order: stroke fill;
+  box-shadow: 0 calc(var(--u) * 0.5) 0 rgba(0, 0, 0, 0.4);
+}
+.ms-btn {
+  width: calc(var(--u) * 17);
+  font-size: calc(var(--u) * 2.3) !important;
+}
+.ms-btn-buy {
+  background: linear-gradient(#7cf05a, #33b628) !important;
+}
+.ms-btn-poor {
+  background: linear-gradient(#6aa65e, #3e7a36) !important;
+  opacity: 0.8;
+}
+.ms-btn-equip {
+  background: linear-gradient(#5aa2ff, #2463e0) !important;
+}
+.ms-btn-equipped,
+.ms-btn-locked {
+  background: linear-gradient(#4a5468, #2c3446) !important;
+  border: 2px solid #5b6680 !important;
+}
+.ms-btn-locked {
+  color: #fff;
+}
+
+/* --- Preview ------------------------------------------------------------------------ */
+.ms-pv {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 1.2);
+  border-radius: calc(var(--u) * 1.6);
+  background: radial-gradient(circle at 50% 35%, #26365a, #151d2e 70%);
+  border: calc(var(--u) * 0.35) solid #242f47;
+}
+.ms-pv-name {
+  font-size: calc(var(--u) * 3.6);
+  text-align: center;
+  -webkit-text-stroke: calc(var(--u) * 0.45) #0b1a3a;
+  paint-order: stroke fill;
+  text-shadow: 0 calc(var(--u) * 0.3) 0 #0b1a3a;
+}
+.ms-pv-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.ms-pv-stats {
+  width: 100%;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 1.4);
+  background: rgba(10, 15, 27, 0.75);
+  border: calc(var(--u) * 0.3) solid #0a0f1b;
+  font-size: calc(var(--u) * 2.3);
+}
+.ms-pv-stats div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  padding: calc(var(--u) * 0.3) 0;
+}
+.ms-pv-stats span {
+  margin-right: calc(var(--u) * 0.4);
+}
+.ms-pv-stats b {
+  color: #ffd93a;
+}
+.ms-pv-stats em {
+  font-style: normal;
+  color: #9fb2d6;
+}
+.ms-pv-stats .ms-up {
+  color: #7dff5a;
+}
+.ms-pv-stats .ms-down {
+  color: #ff6a6a;
+}
+.ms-action {
+  width: 100%;
+  max-width: calc(var(--u) * 34);
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.6);
+  font-size: calc(var(--u) * 3) !important;
+}
+.ms-action.ms-btn-locked {
+  color: #ff5d93;
+}
+
+/* Feedback */
+.ms-bought {
+  animation: ms-bought 0.5s ease-out;
+}
+@keyframes ms-bought {
+  30% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 calc(var(--u) * 0.6) #7dff5a;
+  }
+}
+.ms-shake {
+  animation: ms-shake 0.35s;
+}
+@keyframes ms-shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+/* --- Small / portrait screens: preview on top, compact ------------------------------- */
+@media (max-aspect-ratio: 1/1), (max-width: 640px) and (min-height: 461px) {
+  .ms-body {
+    flex-direction: column;
+  }
+  .ms-pv {
+    flex: none;
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    column-gap: calc(var(--u) * 1.2);
+  }
+  .ms-pv-name {
+    grid-column: 1 / -1;
+    font-size: calc(var(--u) * 3);
+  }
+  .ms-pv-canvas {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    height: max(130px, calc(var(--u) * 18));
+  }
+  .ms-pv-stats {
+    grid-column: 2;
+    font-size: calc(var(--u) * 2);
+  }
+  .ms-action {
+    grid-column: 2;
+    font-size: calc(var(--u) * 2.4) !important;
+  }
+  .ms-wallet {
+    font-size: calc(var(--u) * 2.2);
+  }
+}
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .ms-win {
+    height: 96dvh;
+  }
+  .ms-head {
+    min-height: 0;
+    padding: calc(var(--u) * 0.5) calc(var(--u) * 1);
+  }
+  .ms-close {
+    width: 44px;
+    height: 44px;
+  }
+  .ms-icon {
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 8);
+  }
+}
+
+/* --- The stall's prompt --------------------------------------------------------------- */
+.ms-prompt {
+  position: fixed;
+  left: 50%;
+  top: 56%;
+  z-index: 25;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  min-height: 48px;
+  padding: calc(var(--u) * 1) calc(var(--u) * 2.4) calc(var(--u) * 1) calc(var(--u) * 1);
+  border-radius: calc(var(--u) * 1.4);
+  background: rgba(20, 24, 34, 0.78);
+  font-weight: 600;
+  transition: opacity 0.15s, transform 0.15s;
+}
+/* A Bag / Index panel is open: the stall prompt never shows over it. */
+body:has(.panel-back) .ms-prompt {
+  display: none;
+}
+.ms-prompt.ms-hide {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -40%);
+}
+.ms-key {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  font-size: calc(var(--u) * 2.2);
+}
+.ms-ptext {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  font-size: calc(var(--u) * 2.6);
+}
+.ms-ptext small {
+  font-size: calc(var(--u) * 1.5);
+  opacity: 0.75;
+  font-weight: 500;
+}
+@media (pointer: coarse) {
+  .ms-key {
+    font-size: 0;
+  }
+  .ms-key::before {
+    content: '👆';
+    font-size: calc(var(--u) * 2.4);
+  }
+}
