@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { NET } from './config.js'
 import { net } from './net.js'
 import { serverNow } from './market.js'
-import { attachChatBubble, onChat, reportPlayer } from './bloxity.js'
+import { attachChatBubble, onChat, reportPlayer, setRoomPlayers } from './bloxity.js'
 import { buildDefaultCharacter } from './avatar/character.js'
 import { buildAvatar, parseLook } from './avatar/build.js'
 import { disposeAnimator, makeAnimator } from './avatar/animator.js'
@@ -197,6 +197,7 @@ export function createRemotePlayers(scene, localTarget) {
     remotes.clear()
     known.clear()
     arrived = false
+    setRoomPlayers([])
   }
 
   return {
@@ -209,11 +210,13 @@ export function createRemotePlayers(scene, localTarget) {
       if (!players) return
       const near = []
       const here = new Set()
+      const names = []
       let synced = false
       players.forEach((p, id) => {
         synced = true
         if (id === net.sessionId) return
         here.add(id)
+        if (p.username) names.push(p.username)
         if (!known.has(id) && p.username) {
           known.add(id)
           reportPlayer(p.username, !arrived) // already there when we joined
@@ -221,6 +224,7 @@ export function createRemotePlayers(scene, localTarget) {
         if (p.placed) near.push({ id, p, d: Math.hypot(p.x - viewer.x, p.z - viewer.z) })
       })
       if (synced) arrived = true
+      setRoomPlayers(names) // the Esc menu's list (the SDK sends it only when it changes)
       for (const id of known) if (!here.has(id)) known.delete(id)
       // Nearest first, capped, so a full room does not drown the frame rate.
       near.sort((a, b) => a.d - b.d)

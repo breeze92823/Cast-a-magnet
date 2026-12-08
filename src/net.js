@@ -177,15 +177,16 @@ function hydrate(push) {
   } else lastSaved = JSON.stringify(snapshot()) // what the server holds: don't echo it back
 }
 
-function attach(room, relayRoomId) {
+function attach(room) {
   net.room = room
   net.connected = true
   hadDock = true
   sentLook = sentRest = null
   lastPose = ''
   sendLook()
-  // Friend invites and the Join button land here ("<relay>~<room>" pins the pod).
-  updateRoom(relayRoomId ? `${relayRoomId}~${room.roomId}` : room.roomId)
+  // The pause menu groups the players who report the SAME string, and friend invites carry it:
+  // the bare room id. (A "<relay>~<room>" form differs per player, as each gets their own relay.)
+  updateRoom(room.roomId)
   reportParty(room.roomId)
   room.onMessage('progress', (doc) => {
     // Reconnected after a drop with unsent play, and nothing else wrote the save meanwhile:
@@ -237,7 +238,7 @@ async function joinLaunchRoom(options) {
   try {
     const at = SERVER_URL ? { endpoint: SERVER_URL, roomId: id.split('~').pop() } : await locateRoom(id)
     if (!at) return false
-    attach(await new Client(at.endpoint).joinById(at.roomId, options), at.relayRoomId)
+    attach(await new Client(at.endpoint).joinById(at.roomId, options))
     return true
   } catch (err) {
     console.info('[net] that room is gone or full; matchmaking instead', err?.message ?? err)
@@ -257,7 +258,7 @@ async function connect() {
     playUrl = environment().playUrl
     if (await joinLaunchRoom(options)) return
     const at = SERVER_URL ? { endpoint: SERVER_URL } : await resolveServerEndpoint(signedIn() ? id.userId : '')
-    attach(await new Client(at.endpoint).joinOrCreate('world', options), at.relayRoomId)
+    attach(await new Client(at.endpoint).joinOrCreate('world', options))
   } catch (err) {
     console.info('[net] server unreachable; playing offline', err?.message ?? err)
     setTimeout(connect, NET.retry * 1000)

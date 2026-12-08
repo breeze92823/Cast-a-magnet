@@ -443,6 +443,16 @@ export function getLook() {
   return { k, e, p: proportions }
 }
 
+// The other players' names, which the pause menu (Esc) lists for this server. The SDK skips an
+// unchanged list; [] when not in a room.
+export function setRoomPlayers(names) {
+  try {
+    sdk()?.game?.setRoomPlayers?.(names)
+  } catch {
+    // Ignore.
+  }
+}
+
 // The room's join toasts: Boxity shows one only when that player is a friend.
 export function reportPlayer(name, wasAlreadyThere) {
   try {
