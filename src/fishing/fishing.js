@@ -27,10 +27,11 @@ import { Particles, createSnow, setParticleScale } from './fx.js'
 import { Rope } from './rope.js'
 import { createUnderwater } from './underwater.js'
 import { createHud } from './hud.js'
-import { RARITIES, buildItemModel, buildMagnetModel, formatMoney, rollCatch } from './items.js'
+import { RARITIES, buildItemModel, buildMagnetModel, chanceAtLeast, formatMoney, rollCatch } from './items.js'
 import * as save from './save.js'
 import { POSES } from './poses.js'
 import { home } from '../home.js'
+import { standSpot } from '../displays.js'
 import { createGear } from './gear.js'
 import * as prog from '../progression.js'
 import { crewWin, petsWin } from '../ui/unitsWindow.js'
@@ -48,7 +49,8 @@ import { onSale, openSellShop } from '../shop/sellShop.js'
 //   reeling   tap fast to pull the marker to Treasure before it drifts to Lost
 //   reveal    the treasure rises out of the hole with its catch card
 //   lost      it got away; back to ready
-// The first catch completes the tutorial (its instruction line and Skip button go away).
+// The tutorial then points at a display stand; putting a treasure on one completes it (its
+// instruction line and Skip button go away).
 
 const DV = FISHING.dive
 const deg = (d) => (d * Math.PI) / 180
@@ -127,7 +129,7 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
   scene.add(halo)
   let revealModel = null
 
-  // Tutorial arrow over the player's own mat.
+  // Tutorial arrow over the player's own mat, then over a display stand.
   const arrow = new Group()
   const arrowMat = neon('#ffd23a', 2.2)
   arrow.add(new Mesh(new ConeGeometry(0.7, 1.1, 4).rotateX(Math.PI).translate(0, 0.55, 0), arrowMat))
@@ -177,9 +179,31 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
     updateTip()
   }
 
+  // The tutorial's last step: a catch is in the bag and nothing is on display yet.
+  const placing = () => tutorial && (state === 'free' || state === 'ready') && save.getBag().length > 0
+
+  // The nearest ground stand, leaving out the last row (the upgrade board's prompt covers it).
+  function tutorialStand() {
+    let best = null
+    let bestDist = Infinity
+    for (let s = 0; s < prog.floorSlots() - 2; s++) {
+      const at = standSpot(home.dock, s).position
+      const dist = Math.hypot(player.position.x - at.x, player.position.z - at.z)
+      if (dist < bestDist) {
+        best = at
+        bestDist = dist
+      }
+    }
+    return { x: best.x, y: 0, z: best.z }
+  }
+
   function updateTip() {
     if (!tutorial) return hud.setTip(null)
     const touch = hud.isTouch()
+    if (placing()) {
+      hud.setTip(`Walk to a stand and ${touch ? 'tap the prompt' : 'press E'} to place your treasure!`)
+      return hud.setTutorialActive(true)
+    }
     const tips = {
       free: 'Walk to the FISHING SPOT on your dock!',
       ready: touch ? 'Hold CAST and release to cast' : 'Hold Left Mouse Button and release to cast',
@@ -201,8 +225,11 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
     save.finishTutorial()
     hud.setTip(null)
     hud.setTutorialActive(false)
-    if (!skipped) hud.toast('Tutorial complete! Sell your catches with SELL.')
+    if (!skipped) hud.toast('Tutorial complete! Your treasure now earns money.')
   }
+
+  const checkPlaced = () => prog.displays().length && endTutorial(false)
+  prog.onProg(checkPlaced)
 
   // A server save can arrive with the tutorial already done (or another account's reset).
   save.onRecords(() => {
@@ -355,7 +382,14 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
     // The Rebirth Shop's Mutation Chance and the Merchant's potions raise a mutation's odds.
     const chanceOf = (m) =>
       (MUTATIONS_INFO[m].chance + (m === 'frozen' && stormActive() ? FISHING.weather.frozenBonus : 0)) * prog.mutationMult() * prog.potionMutation(m)
-    catchNow = rollCatch(Math.max(FISHING.luckFloor, luck), chanceOf)
+    // Bad-luck protection (FISHING.pity): the counters move when a catch lands (win()).
+    const PT = FISHING.pity
+    const pity = save.prog().pity
+    const castL = Math.max(FISHING.luckFloor, luck)
+    let minTier = save.discoveredCount() === 0 ? PT.firstMinTier : 0
+    if (pity.rare >= 0 && pity.rare + 1 >= PT.rareWithin) minTier = Math.max(minTier, 2)
+    if (pity.legend + 1 >= PT.legendaryTimes / chanceAtLeast(castL, PT.legendaryTier)) minTier = Math.max(minTier, PT.legendaryTier)
+    catchNow = rollCatch(castL, chanceOf, minTier)
     const strength = save.getMagnet().strength
     reelRatio = Math.min(1.4, catchNow.kg / strength)
     hud.setVs(catchNow.kg, strength)
@@ -381,6 +415,11 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
 
   function win() {
     const c = catchNow
+    const tier = RARITIES[c.rarity].tier
+    const pity = save.prog().pity
+    pity.rare = pity.rare < 0 || tier >= 2 ? -1 : pity.rare + 1
+    pity.legend = tier >= FISHING.pity.legendaryTier ? 0 : pity.legend + 1
+    prog.markChanged('pity')
     isNewCatch = save.discover(c.id, c.mutation)
     save.addToBag(c)
     save.recordHourCatch(c)
@@ -429,9 +468,7 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
     beam.visible = false
     halo.visible = false
     hud.setPhase('ready')
-    const wasTutorial = tutorial
     backToSpot()
-    if (wasTutorial) endTutorial(false)
   }
   const flyAway = []
 
@@ -696,12 +733,13 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
 
     if (spot?.label) spot.label.visible = !['hooked', 'reeling', 'reveal', 'lost'].includes(state)
 
-    // Tutorial arrow over the player's own mat while walking there.
-    const showArrow = tutorial && state === 'free'
+    // Tutorial arrow: over the player's own mat while walking there, then over a stand.
+    const toStand = placing()
+    const showArrow = toStand || (tutorial && state === 'free')
     arrow.visible = arrowRing.visible = showArrow
     if (showArrow) {
-      const m = docks.spots[home.dock].mat
-      arrow.position.set(m.x, m.y + 3.2 + Math.sin(time * 4) * 0.35, m.z)
+      const m = toStand ? tutorialStand() : docks.spots[home.dock].mat
+      arrow.position.set(m.x, m.y + (toStand ? 4.2 : 3.2) + Math.sin(time * 4) * 0.35, m.z)
       arrow.rotation.y = time * 1.6
       arrowRing.position.set(m.x, m.y + 0.08, m.z)
       const s = 1 + Math.sin(time * 4) * 0.08

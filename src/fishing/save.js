@@ -79,6 +79,11 @@ export function addToBag(c) {
   state.bag.push(tag({ ...c }))
   bagChanged()
 }
+// Takes one catch out without selling it (it goes on a display stand, progression.js).
+export function removeFromBag(uid) {
+  state.bag = state.bag.filter((c) => c.uid !== uid)
+  bagChanged()
+}
 export function toggleFavorite(uid) {
   const c = state.bag.find((x) => x.uid === uid)
   if (!c) return
@@ -166,8 +171,10 @@ const freshProg = () => ({
   merchant: { window: 0, bought: {} },
   autoOpen: false, // the AUTO button is unlocked
   autoSell: { egg: 0, chest: 0 },
+  pity: { rare: 0, legend: 0 }, // casts without a Rare (-1 once one was caught) / a Legendary+ (FISHING.pity)
   floors: 1, // dock floors built (DOCKS.floors; 1 = just the dock). Kept through rebirth.
   lastSeen: 0,
+  displays: [], // treasure on the dock's stands: { s, id, kg, value, mutation, fav }
   // Rewards (src/ui/rewards.js): playtime gifts, daily bounties, stored potions, bought slots.
   giftDay: 0, // UTC day the playtime below belongs to
   giftTime: 0, // s played that day

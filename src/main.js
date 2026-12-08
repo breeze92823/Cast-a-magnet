@@ -39,6 +39,7 @@ import { createFishing } from './fishing/fishing.js'
 import { showWelcome } from './ui/rewardWindows.js'
 // After fishing.js: loading ui/frame.js before the HUD would trip the windows' import cycle.
 import { createSocialBar } from './ui/social.js'
+import { createDisplayStands } from './shop/displayStands.js'
 
 // Boot order: Bloxity SDK -> renderer -> Rapier (async wasm) -> ground + sky + lighting,
 // player body -> avatar (async, swaps in when ready) -> loop. The SDK is optional at every step.
@@ -233,11 +234,12 @@ installTouch({ mode: toggleMode, day: () => lighting.toggleDayNight(), respawn }
 const magnetShop = createMagnetShop(scene)
 const sellShop = createSellShop(scene)
 const dockUpgrade = createDockUpgrade(docks, (t) => fishing.hud.toast(t)) // floors bought at the dock's upgrade board
+const displayStands = createDisplayStands(scene, docks, dockUpgrade, (t) => fishing.hud.toast(t)) // treasure on the dock's stands
 const stalls = createStalls(scene) // eggs, crew, fuse machine, merchant, upgrades + rebirth shop
 createLeaderboards(scene) // Richest, Rebirths, Discoveries
 const companions = createCompanions(scene, player) // equipped pets and crew
 
-// What the crew earned while away, known once the server's save loads.
+// What the dock earned while away, known once the server's save loads.
 const welcomeBack = (pay) => showWelcome(pay) // the WELCOME BACK window (src/ui/rewardWindows.js)
 onOffline(welcomeBack)
 onEconomy((reason) => reason === 'load' && companions.refresh())
@@ -282,7 +284,7 @@ renderer.setAnimationLoop(() => {
   remotes.update(dt, playerGroup.position)
   fps.update(dt)
   socialBar?.update(canEmote() && !isShowroomOpen()) // out of the way while fishing or shopping
-  if (!shownLoading) bloxity.adScreen(modal.current || isShowroomOpen() ? 'panel' : 'gameplay')
+  if (!shownLoading) bloxity.adWindow(!!modal.current) // every window and the showroom set it
 
   updateCamera(camera, dt)
   fishing.applyCamera(camera, dt)
@@ -295,6 +297,7 @@ renderer.setAnimationLoop(() => {
   companions.update(dt)
   stalls.update(dt, (potion) => fishing.hud.toast(`${potion.name} in stock at the Merchant!`))
   dockUpgrade.update(dt)
+  displayStands.update(dt)
   if (isShowroomOpen()) {
     updateShowroom(dt, elapsed)
     renderShowroom(renderer)

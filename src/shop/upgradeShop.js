@@ -115,8 +115,8 @@ const PERK_CARDS = {
       return `Gold 1 in ${one(l)} → 1 in ${one(n)}`
     },
   },
-  payout: { icon: FX_ICONS.tote, value: (l) => pct(prog.perkValue('payout', l)), sub: () => 'More from sales and your crew' },
-  offline: { icon: FX_ICONS.clock, value: (l) => hours(prog.offlineHours(l)), sub: () => `Earns ${Math.round(PERKS.offline.share * 100)}% of your crew income` },
+  payout: { icon: FX_ICONS.tote, value: (l) => pct(prog.perkValue('payout', l)), sub: () => 'More from sales and your dock' },
+  offline: { icon: FX_ICONS.clock, value: (l) => hours(prog.offlineHours(l)), sub: () => `Earns ${Math.round(PERKS.offline.share * 100)}% of your dock income` },
   auto: { icon: FX_ICONS.loop, value: (l) => (l ? 'Unlocked' : 'Locked'), sub: () => 'One-time unlock' },
 }
 

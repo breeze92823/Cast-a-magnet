@@ -36,7 +36,7 @@ function changed(reason) {
 }
 
 // --- Granting rewards --------------------------------------------------------------------------
-// Money rewards grow with rebirths (each rebirth costs REBIRTH.growth x more).
+// Money rewards grow with rebirths (x REBIRTH.growth per rebirth), keeping pace with the economy.
 export const moneyScale = () => REBIRTH.growth ** save.getRebirths()
 export const scaledMoney = (n) => Math.round(n * moneyScale())
 export const potionDef = (id) => MERCHANT.potions.find((p) => p.id === id) || null

@@ -188,7 +188,7 @@ export const welcomeWin = createFrame('welcome', {
   render() {
     const shown = boosted ? earned * REWARDS.offlineTimes : earned
     wb.amt.querySelector('b').textContent = formatMoney(shown)
-    wb.note.textContent = `Offline, your crew earns less (up to ${prog.offlineHours()} h).`
+    wb.note.textContent = `Offline, your dock earns less (up to ${prog.offlineHours()} h).`
     const price = rw.offlineBoostPrice(earned)
     wb.x10.hidden = boosted
     wb.x10.innerHTML = `<span class="ubtn-tag"><i>${ICONS.cash}</i>${formatMoney(price)}</span>${ot(`Claim X${REWARDS.offlineTimes}`)}`
