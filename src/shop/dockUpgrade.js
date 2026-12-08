@@ -83,6 +83,9 @@ export function createDockUpgrade(docks, toast = () => {}) {
   })
 
   return {
+    get near() {
+      return near
+    },
     update() {
       const p = player.position
       const anchor = docks.boards[home.dock]

@@ -1,9 +1,10 @@
 // The docks of everyone in the room: our own slot (home.js) and, for each other player, their
-// name on the arch, the floors they built and their crew on the stands.
+// name on the arch, the floors they built, and the treasure and crew on the stands.
 import { DOCKS, SUMMON } from './config.js'
 import { net } from './net.js'
 import { home, setHome } from './home.js'
 import { buildCrewStands, disposeCrewStands } from './companions.js'
+import { buildDisplays, disposeDisplays, parseStands } from './displays.js'
 
 const parseCrew = (key) =>
   key
@@ -17,13 +18,14 @@ const parseCrew = (key) =>
 
 export function createNeighbours(scene, docks) {
   // What is drawn on each dock for another player; null = nobody (or ours).
-  const shown = Array(DOCKS.count).fill(null) // { name, floors, crewKey, crew }
+  const shown = Array(DOCKS.count).fill(null) // { name, floors, crewKey, crew, standsKey, items }
 
   function clear(i) {
     const s = shown[i]
     if (!s) return
     shown[i] = null
     disposeCrewStands(scene, s.crew)
+    disposeDisplays(scene, s.items)
     if (i === home.dock) return // ours now: main.js and dockUpgrade.js draw it
     docks.setOwner(i, null)
     docks.setFloors(i, 1)
@@ -31,14 +33,21 @@ export function createNeighbours(scene, docks) {
 
   function draw(i, p) {
     let s = shown[i]
-    if (!s) shown[i] = s = { name: '', floors: 0, crewKey: '', crew: null }
+    if (!s) shown[i] = s = { name: '', floors: 0, crewKey: '', crew: null, standsKey: '', items: null }
     const name = p.username || 'Player'
     if (name !== s.name) docks.setOwner(i, (s.name = name))
     if (p.floors !== s.floors) docks.setFloors(i, (s.floors = p.floors))
-    if (p.crew !== s.crewKey) {
-      s.crewKey = p.crew
+    const stands = p.stands || ''
+    if (stands !== s.standsKey) {
+      s.standsKey = stands
+      disposeDisplays(scene, s.items)
+      s.items = buildDisplays(scene, i, parseStands(stands))
+    }
+    const crewKey = `${p.crew}|${stands}|${p.floors}`
+    if (crewKey !== s.crewKey) {
+      s.crewKey = crewKey
       disposeCrewStands(scene, s.crew)
-      s.crew = buildCrewStands(scene, i, parseCrew(p.crew))
+      s.crew = buildCrewStands(scene, i, parseCrew(p.crew), undefined, new Set(parseStands(stands).map((d) => d.s)), p.floors)
     }
   }
 

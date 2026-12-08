@@ -7,24 +7,18 @@ import { label } from './propkit.js'
 import { buildCrew, buildPet } from './creatures.js'
 import { formatMoney } from './fishing/items.js'
 import * as prog from './progression.js'
-import { dockToWorld, dockYaw, home, onHome } from './home.js'
+import { home, onHome } from './home.js'
+import { freeStands, standSpot } from './displays.js'
 
-// Stand i of dock `dock`, nearest the plaza first.
-function crewSpot(dock, i) {
-  const S = DOCKS.stands
-  const x = (i % 2 ? 1 : -1) * S.offsetX
-  const at = dockToWorld(dock, x, DOCKS.bodyStart + S.first + Math.floor(i / 2) * S.spacing)
-  // Facing the sea beside the dock.
-  return { position: new Vector3(at.x, 1.44, at.z), yaw: dockYaw(dock) + (x > 0 ? Math.PI / 2 : -Math.PI / 2) }
-}
-
-// The crew fishing on a dock's stands. `caption(unit)` is written over each head.
-export function buildCrewStands(scene, dock, units, caption = (u) => prog.unitName('crew', u)) {
+// The crew fishing on a dock's stands, on the first ones without a displayed treasure
+// (`taken`). `caption(unit)` is written over each head.
+export function buildCrewStands(scene, dock, units, caption = (u) => prog.unitName('crew', u), taken = new Set(), floors = 1) {
   const group = new Group()
   scene.add(group)
-  units.filter((u) => prog.unitDef('crew', u)).slice(0, SUMMON.crewSlots).forEach((u, i) => {
+  const free = freeStands(taken, floors)
+  units.filter((u) => prog.unitDef('crew', u)).slice(0, Math.min(SUMMON.crewSlots, free.length)).forEach((u, i) => {
     const holder = new Group()
-    const spot = crewSpot(dock, i)
+    const spot = standSpot(dock, free[i])
     holder.position.copy(spot.position)
     holder.rotation.y = spot.yaw
     const model = buildCrew(prog.unitDef('crew', u), prog.variantOf(u))
@@ -91,13 +85,15 @@ export function createCompanions(scene, player) {
   function rebuild() {
     const p = prog.equippedUnits('pet')
     const c = prog.equippedUnits('crew')
-    const sig = [p, c].map((list) => list.map((u) => `${u.kind}:${u.tier}`).join()).concat(home.dock).join('|')
+    const taken = new Set(prog.displays().map((d) => d.s))
+    const floors = prog.dockFloors()
+    const sig = [p, c].map((list) => list.map((u) => `${u.kind}:${u.tier}`).join()).concat(home.dock, [...taken].join(), floors).join('|')
     if (sig === signature) return
     signature = sig
     for (const e of pets) disposePet(scene, e)
     pets = p.map((u, i) => makePet(scene, u, i, player.renderPosition)).filter(Boolean)
     disposeCrewStands(scene, crew)
-    crew = buildCrewStands(scene, home.dock, c, (u) => `${prog.unitName('crew', u)}\n${formatMoney(prog.unitPower('crew', u) * prog.payoutMult())}/s`)
+    crew = buildCrewStands(scene, home.dock, c, (u) => `${prog.unitName('crew', u)}\n${formatMoney(prog.unitPower('crew', u) * prog.payoutMult())}/s`, taken, floors)
   }
   onHome(rebuild)
   prog.onProg(rebuild)

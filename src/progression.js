@@ -3,8 +3,9 @@
 // potions, and the money the crew earns. State lives in fishing/save.js (prog); every change
 // notifies onProg (economy.js passes it on to the backend save).
 import {
-  CHESTS, CREW_BY_ID, DOCKS, EGGS, MERCHANT, PERKS, PET_BY_ID, PHYSICS, REBIRTH, SIZES, SUMMON, UPGRADES, VARIANTS,
+  CHESTS, CREW_BY_ID, DOCKS, EGGS, MERCHANT, MUTATIONS_INFO, PERKS, PET_BY_ID, PHYSICS, REBIRTH, SIZES, SUMMON, UPGRADES, VARIANTS,
 } from './config.js'
+import { ITEM_BY_ID } from './fishing/items.js'
 import { knobs } from './knobs.js'
 import * as save from './fishing/save.js'
 import { serverNow } from './market.js'
@@ -69,6 +70,34 @@ export function buyFloor() {
   return null
 }
 
+// --- Display stands: treasure moved from the bag onto a stand earns money (rebirth keeps it) ----
+// prog.displays = [{ s: stand index (floor by floor, 8 a floor), id, kg, value, mutation, fav }]
+export const displays = () => P().displays.filter((d) => d && d.s >= 0 && d.s < displaySlots() && Object.hasOwn(ITEM_BY_ID, d.id))
+export const displayAt = (s) => displays().find((d) => d.s === s) || null
+export const displayPay = (c) => Math.max(DOCKS.display.minPay, c.value / DOCKS.display.payback)
+export const displayIncome = () => displays().reduce((sum, d) => sum + displayPay(d), 0) * payoutMult()
+// Moves bag catch `uid` onto empty stand `s`; false when that can't be done.
+export function placeDisplay(s, uid) {
+  const c = save.getBag().find((x) => x.uid === uid)
+  if (!c || !Number.isInteger(s) || s < 0 || s >= displaySlots() || displayAt(s)) return false
+  P().displays = [...P().displays.filter((d) => d.s !== s), { s, id: c.id, kg: c.kg, value: c.value, mutation: c.mutation || '', fav: !!c.fav }]
+  save.removeFromBag(uid)
+  changed('display')
+  return true
+}
+// Puts stand `s`'s treasure back in the bag. Returns null, 'empty' or 'full' (the bag).
+export function takeDisplay(s) {
+  const d = displayAt(s)
+  if (!d) return 'empty'
+  if (save.bagFull()) return 'full'
+  const item = ITEM_BY_ID[d.id]
+  const mutation = MUTATIONS_INFO[d.mutation] ? d.mutation : ''
+  P().displays = P().displays.filter((x) => x !== d)
+  save.addToBag({ id: d.id, name: (mutation ? `${MUTATIONS_INFO[mutation].label} ` : '') + item.name, rarity: item.rarity, odds: item.odds, kg: d.kg, value: d.value, mutation, fav: !!d.fav })
+  changed('display')
+  return null
+}
+
 // --- Rebirth + perks ------------------------------------------------------------------------
 export const perkLevel = (id) => int(P().perks[id], PERKS[id].max)
 export const perkValue = (id, level = perkLevel(id)) => level * PERKS[id].step
@@ -82,7 +111,10 @@ export function buyPerk(id) {
   changed('perk')
   return true
 }
-export const rebirthCost = (n = save.getRebirths()) => Math.round(REBIRTH.cost * REBIRTH.growth ** n)
+export const rebirthCost = (n = save.getRebirths()) => {
+  const c = REBIRTH.costs
+  return n < c.length ? c[n] : Math.round(c[c.length - 1] * REBIRTH.after ** (n - c.length + 1))
+}
 export const canRebirth = () => save.getRebirths() < REBIRTH.max && save.getMoney() >= rebirthCost()
 export function doRebirth() {
   if (!canRebirth()) return false
@@ -131,8 +163,14 @@ export const sellValue = (kind, u) => {
 export const seen = (kind, id) => P()[KINDS[kind].seen].includes(id)
 export const equippedUnits = (kind) => owned(kind).filter((u) => u.equipped).slice(0, slotsOf(kind))
 
-export const petLuck = () => 1 + equippedUnits('pet').reduce((s, u) => s + unitPower('pet', u), 0)
+// Equipped pets' luck multiplier: their raw +luck, softened so it never passes 1 + SUMMON.petLuckCap.
+export const petLuck = () => {
+  const raw = equippedUnits('pet').reduce((s, u) => s + unitPower('pet', u), 0)
+  return 1 + SUMMON.petLuckCap * (1 - Math.exp(-raw / SUMMON.petLuckCap))
+}
 export const crewIncome = () => equippedUnits('crew').reduce((s, u) => s + unitPower('crew', u), 0) * payoutMult()
+
+export const dockIncome = () => crewIncome() + displayIncome()
 
 export function toggleEquip(kind, u) {
   if (!u.equipped && equippedUnits(kind).length >= slotsOf(kind)) return false
@@ -283,7 +321,7 @@ export const potionMutation = (mutation) => (P().potions[mutation] > 0 ? MERCHAN
 // Luck from everything but the magnet and the cast meter.
 export const bonusLuck = () => upgradeValue('luck') * petLuck() * potionLuck() * knobs.luck
 
-// --- Clock: potions run out, the crew gets paid, auto rebirth --------------------------------
+// --- Clock: potions run out, the dock (crew + displays) pays, auto rebirth --------------------------------
 let payClock = 0
 let payBank = 0
 const payListeners = new Set()
@@ -304,7 +342,7 @@ export function tickProgression(dt, busy) {
     }
   }
   if (ran) changed('potion')
-  payBank += crewIncome() * secs
+  payBank += dockIncome() * secs
   const pay = Math.floor(payBank)
   if (pay > 0) {
     payBank -= pay
@@ -314,13 +352,13 @@ export function tickProgression(dt, busy) {
   if (!busy && autoRebirthOn() && canRebirth()) doRebirth()
 }
 
-// What the crew earned while away: PERKS.offline.share of their income, capped in hours.
+// What the dock earned while away: PERKS.offline.share of its income, capped in hours.
 export const offlineHours = (level = perkLevel('offline')) => PERKS.offline.base + perkValue('offline', level)
 export function collectOffline(lastSeen, now = Date.now()) {
   if (!Number.isFinite(lastSeen) || lastSeen <= 0) return 0
   const away = Math.min(offlineHours() * 3600, (now - lastSeen) / 1000)
   if (away < 60) return 0
-  const pay = Math.floor(crewIncome() * away * PERKS.offline.share)
+  const pay = Math.floor(dockIncome() * away * PERKS.offline.share)
   if (pay > 0) save.addMoney(pay)
   return pay
 }

@@ -11,7 +11,8 @@ import { button, el } from './dom.js'
 export const powerText = (kind, u) => {
   const v = prog.unitPower(kind, u)
   if (kind === 'crew') return `${formatMoney(v)}/s`
-  return `+${v < 10 ? v.toFixed(2) : v < 1000 ? v.toFixed(0) : formatMoney(v).slice(1)} Luck`
+  const pct = v * 100 // raw +luck as a percent (the team total is softened: progression.petLuck)
+  return `+${pct < 10 ? pct.toFixed(1) : pct < 1e5 ? Math.round(pct).toLocaleString() : formatMoney(pct).slice(1)}% Luck`
 }
 
 export function unitCard(kind, u, onClick) {

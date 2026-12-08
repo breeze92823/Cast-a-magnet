@@ -16,8 +16,14 @@ import { MUTATIONS_INFO } from '../config.js'
 
 // The catch table: every treasure the magnet can pull out of the ice hole, its
 // rarity, its "1 in N" odds, its weight range (kg) and its base value ($), plus
-// a blocky procedural model for the reveal and the bag. Luck multiplies the
-// chance of everything above Common.
+// a blocky procedural model for the reveal and the bag.
+//
+// Luck divides the odds: a cast rolls from the rarest item down, each with a
+// luck / odds chance, and the first that hits is the catch. So luck keeps
+// mattering all game (twice the luck = half the wait for every rare thing), and
+// the odds jump by rarity so each tier belongs to a stage of the game: about luck 1-5
+// in the first half hour (Rares), 5-25 by 3 h (Epics), 25-150 by 15 h (Legendaries),
+// 150-1000 later (Heart of Ice) and 1000+ at the end (Kraken Eye).
 
 export const RARITIES = {
   common: { label: 'COMMON', color: '#d9e2ea', dark: '#55616d', tier: 0 },
@@ -28,36 +34,36 @@ export const RARITIES = {
   mythic: { label: 'MYTHIC', color: '#ff5d93', dark: '#9a0f45', tier: 5 },
 }
 
-// [id, name, rarity, odds (1 in N), kg [min, max], value $]
+// [id, name, rarity, odds (1 in N at luck 1), kg [min, max], value $]
 const TABLE = [
-  ['rusty_can', 'Rusty Can', 'common', 4, [0.12, 0.4], 3],
-  ['old_boot', 'Old Boot', 'common', 5, [0.5, 1.6], 5],
-  ['glass_bottle', 'Glass Bottle', 'common', 5, [0.3, 0.7], 4],
-  ['bent_spoon', 'Bent Spoon', 'common', 6, [0.04, 0.1], 3],
-  ['tin_cup', 'Tin Cup', 'common', 7, [0.15, 0.35], 6],
-  ['ice_cube', 'Ice Cube', 'common', 8, [0.5, 2], 4],
-  ['seaweed', 'Frozen Seaweed', 'common', 9, [0.2, 0.9], 5],
-  ['broken_plate', 'Broken Plate', 'common', 10, [0.3, 0.6], 7],
-  ['lost_mitten', 'Lost Mitten', 'uncommon', 20, [0.08, 0.2], 28],
-  ['rusty_key', 'Rusty Key', 'uncommon', 24, [0.05, 0.15], 35],
-  ['toy_duck', 'Toy Duck', 'uncommon', 28, [0.1, 0.3], 40],
-  ['old_phone', 'Old Phone', 'uncommon', 32, [0.15, 0.4], 47],
-  ['fishing_lure', 'Fishing Lure', 'uncommon', 36, [0.05, 0.2], 52],
-  ['horseshoe', 'Lucky Horseshoe', 'uncommon', 40, [0.4, 0.9], 60],
-  ['silver_coin', 'Silver Coin', 'rare', 90, [0.02, 0.05], 140],
-  ['frozen_fish', 'Frozen Fish', 'rare', 110, [1, 4], 170],
-  ['compass', 'Old Compass', 'rare', 120, [0.2, 0.5], 210],
-  ['old_lantern', 'Old Lantern', 'rare', 140, [1, 2.5], 260],
-  ['ship_bell', 'Ship Bell', 'rare', 160, [4, 9], 320],
-  ['gold_ring', 'Gold Ring', 'epic', 400, [0.01, 0.03], 900],
-  ['antique_anchor', 'Antique Anchor', 'epic', 450, [8, 18], 1200],
-  ['diving_helmet', 'Diving Helmet', 'epic', 600, [6, 14], 1600],
-  ['cannon_ball', 'Pirate Cannonball', 'epic', 700, [5, 12], 1900],
-  ['treasure_chest', 'Treasure Chest', 'legendary', 2500, [10, 22], 9000],
-  ['golden_trident', 'Golden Trident', 'legendary', 4000, [6, 14], 14000],
-  ['royal_crown', 'Royal Crown', 'legendary', 5000, [1.5, 4], 20000],
-  ['ice_heart', 'Heart of Ice', 'mythic', 15000, [3, 8], 65000],
-  ['kraken_eye', 'Kraken Eye', 'mythic', 25000, [12, 24], 120000],
+  ['rusty_can', 'Rusty Can', 'common', 2, [0.12, 0.4], 3],
+  ['old_boot', 'Old Boot', 'common', 3, [0.5, 1.6], 4],
+  ['glass_bottle', 'Glass Bottle', 'common', 3, [0.3, 0.7], 4],
+  ['bent_spoon', 'Bent Spoon', 'common', 4, [0.04, 0.1], 5],
+  ['tin_cup', 'Tin Cup', 'common', 5, [0.15, 0.35], 6],
+  ['ice_cube', 'Ice Cube', 'common', 6, [0.5, 2], 7],
+  ['seaweed', 'Frozen Seaweed', 'common', 8, [0.2, 0.9], 9],
+  ['broken_plate', 'Broken Plate', 'common', 10, [0.3, 0.6], 12],
+  ['lost_mitten', 'Lost Mitten', 'uncommon', 25, [0.08, 0.2], 35],
+  ['rusty_key', 'Rusty Key', 'uncommon', 30, [0.05, 0.15], 42],
+  ['toy_duck', 'Toy Duck', 'uncommon', 35, [0.1, 0.3], 49],
+  ['old_phone', 'Old Phone', 'uncommon', 40, [0.15, 0.4], 56],
+  ['fishing_lure', 'Fishing Lure', 'uncommon', 50, [0.05, 0.2], 70],
+  ['horseshoe', 'Lucky Horseshoe', 'uncommon', 60, [0.4, 0.9], 84],
+  ['silver_coin', 'Silver Coin', 'rare', 150, [0.02, 0.05], 240],
+  ['frozen_fish', 'Frozen Fish', 'rare', 200, [1, 4], 320],
+  ['compass', 'Old Compass', 'rare', 250, [0.2, 0.5], 400],
+  ['old_lantern', 'Old Lantern', 'rare', 300, [1, 2.5], 480],
+  ['ship_bell', 'Ship Bell', 'rare', 400, [4, 9], 640],
+  ['gold_ring', 'Gold Ring', 'epic', 1500, [0.01, 0.03], 3000],
+  ['antique_anchor', 'Antique Anchor', 'epic', 2000, [8, 18], 4000],
+  ['diving_helmet', 'Diving Helmet', 'epic', 3000, [6, 14], 6000],
+  ['cannon_ball', 'Pirate Cannonball', 'epic', 4000, [5, 12], 8000],
+  ['treasure_chest', 'Treasure Chest', 'legendary', 20000, [10, 22], 50000],
+  ['golden_trident', 'Golden Trident', 'legendary', 35000, [6, 14], 87500],
+  ['royal_crown', 'Royal Crown', 'legendary', 60000, [1.5, 4], 150000],
+  ['ice_heart', 'Heart of Ice', 'mythic', 500000, [3, 8], 1500000],
+  ['kraken_eye', 'Kraken Eye', 'mythic', 2500000, [12, 24], 7500000],
 ]
 
 export const ITEMS = TABLE.map(([id, name, rarity, odds, kg, value]) => ({ id, name, rarity, odds, kg, value }))
@@ -66,25 +72,37 @@ export const MUTATIONS = ['', ...Object.keys(MUTATIONS_INFO)] // index entries p
 export const INDEX_TOTAL = ITEMS.length * MUTATIONS.length
 
 const BY_RARITY = Object.keys(MUTATIONS_INFO).sort((a, b) => MUTATIONS_INFO[a].chance - MUTATIONS_INFO[b].chance)
+const RAREST_FIRST = [...ITEMS].sort((a, b) => b.odds - a.odds)
+const tierOf = (it) => RARITIES[it.rarity].tier
+
+// Chance one cast at `luck` lands an item of rarity tier `tier` or better.
+export function chanceAtLeast(luck, tier) {
+  let miss = 1
+  for (const it of ITEMS) if (tierOf(it) >= tier) miss *= 1 - Math.min(1, luck / it.odds)
+  return 1 - miss
+}
+
+// Picks an item of exactly `tier`, the commoner ones more often (1 / odds).
+function pickOfTier(tier) {
+  const pool = ITEMS.filter((it) => tierOf(it) === tier)
+  let r = Math.random() * pool.reduce((s, it) => s + 1 / it.odds, 0)
+  for (const it of pool) if ((r -= 1 / it.odds) <= 0) return it
+  return pool[pool.length - 1]
+}
 
 // One catch, rolled with `luck` (>= 0.25). chanceOf(mutation) is its chance this cast; a catch
-// has at most one mutation (the rarest is rolled first).
-export function rollCatch(luck, chanceOf) {
-  let total = 0
-  const weights = ITEMS.map((it) => {
-    const w = (1 / it.odds) * (RARITIES[it.rarity].tier > 0 ? luck : 1)
-    total += w
-    return w
-  })
-  let r = Math.random() * total
-  let item = ITEMS[0]
-  for (let i = 0; i < ITEMS.length; i++) {
-    r -= weights[i]
-    if (r <= 0) {
-      item = ITEMS[i]
+// has at most one mutation (the rarest is rolled first). `minTier` (pity, first catch) lifts a
+// catch below that rarity to one of it.
+export function rollCatch(luck, chanceOf, minTier = 0) {
+  let item = null
+  for (const it of RAREST_FIRST) {
+    if (Math.random() < luck / it.odds) {
+      item = it
       break
     }
   }
+  if (!item) item = pickOfTier(0)
+  if (tierOf(item) < minTier) item = pickOfTier(minTier)
   // Weight leans light (most catches are small for their kind).
   const t = Math.pow(Math.random(), 1.6)
   const kg = item.kg[0] + (item.kg[1] - item.kg[0]) * t

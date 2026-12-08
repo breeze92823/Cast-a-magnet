@@ -45,13 +45,15 @@ export const DOCKS = {
     columns: [2.6, 14, 25.6], // support posts along each side
     fascia: 0.5, // accent band round each upper deck's edge
     upgrades: [
-      { price: 25000, rebirth: 0 }, // floor 2
-      { price: 1500000, rebirth: 1 }, // floor 3
-      { price: 100000000, rebirth: 3 }, // floor 4
-      { price: 8000000000, rebirth: 6 }, // floor 5
+      { price: 2600, rebirth: 0 }, // floor 2
+      { price: 45000, rebirth: 1 }, // floor 3
+      { price: 840000, rebirth: 3 }, // floor 4
+      { price: 33000000, rebirth: 6 }, // floor 5
     ],
   },
   openText: 'OPEN DOCK',
+  // Treasure placed on a stand earns value / payback $/s (at least minPay), like the crew.
+  display: { payback: 120, minPay: 0.2, height: 1.7, promptRange: 3.4 },
   // Name-board colour per dock; dock 0 (toward -Z) is the local player's.
   accents: ['#d8a877', '#f2c22e', '#e8434b', '#ff6fb5', '#a35cf0', '#3d8bf0', '#3fbf6a', '#25c3c9'],
   colors: {
@@ -370,6 +372,13 @@ export const FISHING = {
   revealTime: 3.6, // s the catch card stays (click skips)
   weather: { cycle: 600, storm: 300, frozenBonus: 0.05 }, // s; snowstorm for the first `storm` s of each cycle
   catchOfHourPlayers: 3,
+  // Bad-luck protection (fishing.js, counters in save.js prog().pity):
+  pity: {
+    firstMinTier: 1, // the very first catch is Uncommon or better
+    rareWithin: 15, // until the first Rare, the 15th cast without one is a Rare
+    legendaryTier: 4, // after legendaryTimes x the expected casts at your luck without a
+    legendaryTimes: 3, //   Legendary or better, the next catch is a Legendary
+  },
 }
 
 // --- Magnet shop (src/shop/, src/economy.js) ------------------------------------------
@@ -381,43 +390,43 @@ export const FISHING = {
 const MAGNET_TABLE = [
   // [id, name, luck, strength kg, price $, rebirths, body, tip, glow, shape]
   ['rusty', 'Rusty Magnet', 1, 25, 0, 0, '#b4532a', '#d9a16b', null, 'u'],
-  ['iron', 'Iron Magnet', 6, 60, 50, 0, '#5d5a58', '#d4d8dc', null, 'u'],
-  ['steel', 'Steel Magnet', 12, 120, 300, 0, '#2f6fe0', '#eef2f6', null, 'block'],
-  ['neodymium', 'Neodymium Magnet', 17, 190, 1500, 0, '#8b939c', '#f2f5f8', null, 'block'],
-  ['copper_coil', 'Copper Coil Magnet', 25, 290, 4700, 0, '#c8742f', '#f4c27a', null, 'u'],
-  ['cobalt', 'Cobalt Magnet', 37, 450, 14000, 0, '#1f3fae', '#9fc0ff', null, 'u'],
-  ['frostbite', 'Frostbite Magnet', 53, 690, 45000, 0, '#7cc8f2', '#ffffff', '#9fe6ff', 'crystal'],
-  ['anchor', 'Anchor Magnet', 77, 1100, 140000, 0, '#2c3848', '#c9a14a', null, 'block'],
-  ['coral', 'Coral Magnet', 110, 1700, 430000, 0, '#ff6f61', '#ffd1c4', null, 'u'],
-  ['thunder', 'Thunder Magnet', 160, 2600, 1.3e6, 0, '#f2c81d', '#3b3b46', '#fff27a', 'spiky'],
-  ['glacier', 'Glacier Magnet', 230, 4000, 4.1e6, 0, '#5fb7e8', '#e6f7ff', '#8fe3ff', 'crystal'],
-  ['magma', 'Magma Magnet', 340, 6200, 1.3e7, 0, '#3a1b14', '#ff6a1a', '#ff7a2a', 'spiky'],
-  ['emerald', 'Emerald Magnet', 490, 9600, 4.0e7, 0, '#1fa860', '#b8ffd8', '#5dff9e', 'crystal'],
-  ['trench', 'Trench Magnet', 710, 15000, 1.2e8, 1, '#1c5e66', '#ff8a2a', null, 'block'],
-  ['sapphire', 'Sapphire Magnet', 1000, 23000, 3.8e8, 1, '#1d4fd8', '#cfe0ff', '#5d8bff', 'crystal'],
-  ['ruby', 'Ruby Magnet', 1500, 36000, 1.2e9, 2, '#c8102e', '#ffd0d8', '#ff4060', 'crystal'],
-  ['golden', 'Golden Magnet', 2200, 55000, 3.7e9, 2, '#f2b01e', '#fff1b8', '#ffd84a', 'u'],
-  ['plasma', 'Plasma Magnet', 3200, 86000, 1.1e10, 3, '#7a2cff', '#ff5df2', '#e25dff', 'orbit'],
-  ['aurora', 'Aurora Magnet', 4600, 130000, 3.5e10, 3, '#25c9a0', '#b48cff', '#5dffd4', 'orbit'],
-  ['nebula', 'Nebula Magnet', 6600, 210000, 1.1e11, 4, '#3a2a8c', '#ff8ad8', '#c47bff', 'orbit'],
-  ['eclipse', 'Eclipse Magnet', 9600, 320000, 3.4e11, 5, '#14141c', '#ffb02e', '#ffb02e', 'orbit'],
-  ['cataclysm', 'Cataclysm Magnet', 14000, 500000, 1.0e12, 6, '#2a2420', '#f29a1d', '#ffb340', 'spiky'],
-  ['singularity', 'Singularity Magnet', 20000, 770000, 3.3e12, 7, '#4a3f6e', '#c9b8ff', '#a98bff', 'orbit'],
-  ['voidborn', 'Voidborn Magnet', 29000, 1200000, 1.0e13, 7, '#3a1a5c', '#b04dff', '#c25dff', 'spiky'],
-  ['genesis', 'Genesis Magnet', 43000, 1800000, 3.1e13, 8, '#e8b923', '#3fbf6a', '#9dff6a', 'u'],
-  ['primordial', 'Primordial Magnet', 62000, 2900000, 9.7e13, 8, '#6b4a2a', '#9dff6a', '#9dff6a', 'spiky'],
-  ['celestial', 'Celestial Magnet', 90000, 4400000, 3.0e14, 9, '#f4f0ff', '#ffd84a', '#fff1a8', 'orbit'],
-  ['quasar', 'Quasar Magnet', 130000, 6900000, 9.3e14, 9, '#0f1a4a', '#5dd8ff', '#5dd8ff', 'orbit'],
-  ['leviathan', 'Leviathan Magnet', 190000, 11000000, 2.9e15, 10, '#0e4a5c', '#5dffe0', '#3fffd0', 'spiky'],
-  ['kraken', 'Kraken Magnet', 270000, 17000000, 8.9e15, 10, '#7a1f5c', '#ff8ad8', '#ff5db0', 'spiky'],
-  ['titan', 'Titan Magnet', 400000, 26000000, 2.8e16, 11, '#4a4f58', '#ffcb3a', '#ffcb3a', 'block'],
-  ['infinity', 'Infinity Magnet', 570000, 40000000, 8.6e16, 11, '#ffffff', '#ff5d93', '#ff9de0', 'orbit'],
-  ['blizzard', 'Blizzard Magnet', 830000, 62000000, 2.7e17, 11, '#bfe6ff', '#ffffff', '#cff4ff', 'crystal'],
-  ['permafrost', 'Permafrost Magnet', 1200000, 95000000, 8.3e17, 12, '#2a6aa8', '#dff4ff', '#8fe3ff', 'crystal'],
-  ['yeti', 'Yeti Magnet', 1700000, 150000000, 2.6e18, 12, '#e9f1f7', '#6fa8d8', null, 'spiky'],
-  ['avalanche', 'Avalanche Magnet', 2500000, 230000000, 7.9e18, 12, '#34445a', '#2fd8e8', '#3ff0ff', 'spiky'],
-  ['winterforged', 'Winterforged Magnet', 3700000, 360000000, 2.5e19, 13, '#24406e', '#9fe6ff', '#6fd8ff', 'block'],
-  ['north_pole', 'North Pole Magnet', 5300000, 550000000, 7.6e19, 13, '#e5383b', '#ffffff', '#ffd84a', 'u'],
+  ['iron', 'Iron Magnet', 1.5, 60, 75, 0, '#5d5a58', '#d4d8dc', null, 'u'],
+  ['steel', 'Steel Magnet', 1.7, 120, 160, 0, '#2f6fe0', '#eef2f6', null, 'block'],
+  ['neodymium', 'Neodymium Magnet', 2, 190, 360, 0, '#8b939c', '#f2f5f8', null, 'block'],
+  ['copper_coil', 'Copper Coil Magnet', 2.3, 290, 800, 0, '#c8742f', '#f4c27a', null, 'u'],
+  ['cobalt', 'Cobalt Magnet', 2.6, 450, 1800, 0, '#1f3fae', '#9fc0ff', null, 'u'],
+  ['frostbite', 'Frostbite Magnet', 3, 690, 3900, 0, '#7cc8f2', '#ffffff', '#9fe6ff', 'crystal'],
+  ['anchor', 'Anchor Magnet', 3.4, 1100, 8500, 0, '#2c3848', '#c9a14a', null, 'block'],
+  ['coral', 'Coral Magnet', 3.9, 1700, 19000, 0, '#ff6f61', '#ffd1c4', null, 'u'],
+  ['thunder', 'Thunder Magnet', 4.4, 2600, 41000, 0, '#f2c81d', '#3b3b46', '#fff27a', 'spiky'],
+  ['glacier', 'Glacier Magnet', 5.1, 4000, 91000, 0, '#5fb7e8', '#e6f7ff', '#8fe3ff', 'crystal'],
+  ['magma', 'Magma Magnet', 5.8, 6200, 200000, 0, '#3a1b14', '#ff6a1a', '#ff7a2a', 'spiky'],
+  ['emerald', 'Emerald Magnet', 6.7, 9600, 440000, 0, '#1fa860', '#b8ffd8', '#5dff9e', 'crystal'],
+  ['trench', 'Trench Magnet', 7.7, 15000, 960000, 1, '#1c5e66', '#ff8a2a', null, 'block'],
+  ['sapphire', 'Sapphire Magnet', 8.8, 23000, 2.5e6, 1, '#1d4fd8', '#cfe0ff', '#5d8bff', 'crystal'],
+  ['ruby', 'Ruby Magnet', 10, 36000, 6.5e6, 2, '#c8102e', '#ffd0d8', '#ff4060', 'crystal'],
+  ['golden', 'Golden Magnet', 11.5, 55000, 1.7e7, 2, '#f2b01e', '#fff1b8', '#ffd84a', 'u'],
+  ['plasma', 'Plasma Magnet', 13, 86000, 4.4e7, 3, '#7a2cff', '#ff5df2', '#e25dff', 'orbit'],
+  ['aurora', 'Aurora Magnet', 15, 130000, 1.1e8, 3, '#25c9a0', '#b48cff', '#5dffd4', 'orbit'],
+  ['nebula', 'Nebula Magnet', 17.5, 210000, 3e8, 4, '#3a2a8c', '#ff8ad8', '#c47bff', 'orbit'],
+  ['eclipse', 'Eclipse Magnet', 20, 320000, 7.7e8, 5, '#14141c', '#ffb02e', '#ffb02e', 'orbit'],
+  ['cataclysm', 'Cataclysm Magnet', 22.5, 500000, 2e9, 6, '#2a2420', '#f29a1d', '#ffb340', 'spiky'],
+  ['singularity', 'Singularity Magnet', 26, 770000, 5.2e9, 7, '#4a3f6e', '#c9b8ff', '#a98bff', 'orbit'],
+  ['voidborn', 'Voidborn Magnet', 30, 1200000, 1.4e10, 7, '#3a1a5c', '#b04dff', '#c25dff', 'spiky'],
+  ['genesis', 'Genesis Magnet', 34, 1800000, 3.5e10, 8, '#e8b923', '#3fbf6a', '#9dff6a', 'u'],
+  ['primordial', 'Primordial Magnet', 39, 2900000, 9.2e10, 8, '#6b4a2a', '#9dff6a', '#9dff6a', 'spiky'],
+  ['celestial', 'Celestial Magnet', 45, 4400000, 2.4e11, 9, '#f4f0ff', '#ffd84a', '#fff1a8', 'orbit'],
+  ['quasar', 'Quasar Magnet', 51, 6900000, 6.2e11, 9, '#0f1a4a', '#5dd8ff', '#5dd8ff', 'orbit'],
+  ['leviathan', 'Leviathan Magnet', 59, 11000000, 1.6e12, 10, '#0e4a5c', '#5dffe0', '#3fffd0', 'spiky'],
+  ['kraken', 'Kraken Magnet', 67, 17000000, 4.2e12, 10, '#7a1f5c', '#ff8ad8', '#ff5db0', 'spiky'],
+  ['titan', 'Titan Magnet', 77, 26000000, 1.1e13, 11, '#4a4f58', '#ffcb3a', '#ffcb3a', 'block'],
+  ['infinity', 'Infinity Magnet', 88, 40000000, 2.8e13, 11, '#ffffff', '#ff5d93', '#ff9de0', 'orbit'],
+  ['blizzard', 'Blizzard Magnet', 100, 62000000, 7.4e13, 11, '#bfe6ff', '#ffffff', '#cff4ff', 'crystal'],
+  ['permafrost', 'Permafrost Magnet', 115, 95000000, 1.9e14, 12, '#2a6aa8', '#dff4ff', '#8fe3ff', 'crystal'],
+  ['yeti', 'Yeti Magnet', 135, 150000000, 5e14, 12, '#e9f1f7', '#6fa8d8', null, 'spiky'],
+  ['avalanche', 'Avalanche Magnet', 150, 230000000, 1.3e15, 12, '#34445a', '#2fd8e8', '#3ff0ff', 'spiky'],
+  ['winterforged', 'Winterforged Magnet', 175, 360000000, 3.4e15, 13, '#24406e', '#9fe6ff', '#6fd8ff', 'block'],
+  ['north_pole', 'North Pole Magnet', 200, 550000000, 8.8e15, 13, '#e5383b', '#ffffff', '#ffd84a', 'u'],
 ]
 export const MAGNETS = {
   list: MAGNET_TABLE.map(([id, name, luck, strength, price, rebirth, body, tip, glow, shape], i) => ({
@@ -543,68 +552,71 @@ export const SUMMON = {
   crewSlots: 4, // crew on your dock's stands at once
   fuseCount: 3,
   triple: 3.3, // the x3 button costs this many times one opening
-  autoPrice: 2500000, // one-time AUTO unlock ($)
+  autoPrice: 65000, // one-time AUTO unlock ($)
   sellBack: [0.12, 0.22, 0.45, 0.9, 3], // refund per rarity, x the egg / chest price
   autoSell: ['OFF', 'COMMON', 'UNCOMMON', 'RARE'], // levels: sells that rarity and below
-  petLuck: [0.05, 0.1, 0.2, 0.4, 1], // +luck per rarity, x petTier^egg
-  petTier: 1.8,
-  crewPay: [1, 2, 4.5, 11, 40], // $/s per rarity, x chest price / crewPayback
-  crewPayback: 600,
+  petLuck: [0.01, 0.02, 0.04, 0.08, 0.2], // raw +luck per rarity, x petTier^egg (x variant, x size)
+  petTier: 1.3,
+  // The pets' raw +luck is softened so pets top out at x(1 + petLuckCap): progress.petLuck().
+  petLuckCap: 3,
+  crewPay: [1, 2, 4.5, 11, 40], // $/s per rarity, x chest price / payback
+  crewPayback: 600, // s for chest 0; every next chest takes crewPaybackGrowth times longer to pay back
+  crewPaybackGrowth: 1.5,
 }
 
 // [id, name, price $, odds %, sign bg, sign text, roof, trim, wood, wall, shell, stripe, pets]
 // pet: [name, form ('beast' | 'bird' | 'fish' | 'blob'), ears ('none' | 'round' | 'pointy' | 'long' | 'horn'), body, accent]
 const EGG_TABLE = [
-  ['beach', 'Beach Egg', 750, [44, 31, 17.4, 7, 0.6], '#ffb98a', '#ffffff', '#ffe27a', '#ffffff', '#c4895a', '#2fe0f0', '#27d3ee', '#ffffff',
+  ['beach', 'Beach Egg', 250, [44, 31, 17.4, 7, 0.6], '#ffb98a', '#ffffff', '#ffe27a', '#ffffff', '#c4895a', '#2fe0f0', '#27d3ee', '#ffffff',
     [['Sand Crab', 'blob', 'horn', '#ff7a52', '#ffd9a8'], ['Duckling', 'bird', 'none', '#ffd83a', '#ff8a2a'], ['Beach Fox', 'beast', 'pointy', '#ff9a3c', '#fff1da'], ['Sun Turtle', 'beast', 'none', '#6fcf5a', '#ffd23a'], ['Golden Gull', 'bird', 'none', '#ffc93a', '#ffffff']]],
-  ['coral', 'Coral Egg', 15000, [40, 31, 21.4, 7, 0.6], '#2fe8f0', '#ffffff', '#ff9fc4', '#ffffff', '#c4895a', '#ffd3b0', '#ff8f8f', '#ffe066',
+  ['coral', 'Coral Egg', 1900, [40, 31, 21.4, 7, 0.6], '#2fe8f0', '#ffffff', '#ff9fc4', '#ffffff', '#c4895a', '#ffd3b0', '#ff8f8f', '#ffe066',
     [['Clownfish', 'fish', 'none', '#ff8a1f', '#ffffff'], ['Sea Urchin', 'blob', 'horn', '#7a3fa0', '#d89aff'], ['Seahorse', 'fish', 'horn', '#ffb02e', '#fff1a8'], ['Reef Turtle', 'beast', 'none', '#2fb59a', '#ff7aa8'], ['Coral Dragon', 'beast', 'horn', '#ff5d7a', '#ffd1c4']]],
-  ['storm', 'Storm Egg', 300000, [43, 30, 19.4, 7, 0.6], '#ffee55', '#ffffff', '#3b63e8', '#ffe34a', '#4a5570', '#3d62d8', '#33405c', '#ffe34a',
+  ['storm', 'Storm Egg', 15000, [43, 30, 19.4, 7, 0.6], '#ffee55', '#ffffff', '#3b63e8', '#ffe34a', '#4a5570', '#3d62d8', '#33405c', '#ffe34a',
     [['Puffle Cloud', 'blob', 'none', '#dfe8f5', '#9fb4d8'], ['Rain Frog', 'beast', 'round', '#4a9ee0', '#bfe6ff'], ['Spark Bat', 'bird', 'pointy', '#4a3f6e', '#ffe34a'], ['Thunder Wolf', 'beast', 'pointy', '#5a6a9a', '#ffe34a'], ['Storm Griffin', 'bird', 'horn', '#2f4fc8', '#ffe34a']]],
-  ['glacier', 'Glacier Egg', 6000000, [42, 29, 21.1, 7.2, 0.7], '#49b6ff', '#ffffff', '#bfeaff', '#ffffff', '#a8c4dc', '#f0faff', '#9fdcff', '#ffffff',
+  ['glacier', 'Glacier Egg', 120000, [42, 29, 21.1, 7.2, 0.7], '#49b6ff', '#ffffff', '#bfeaff', '#ffffff', '#a8c4dc', '#f0faff', '#9fdcff', '#ffffff',
     [['Snow Bunny', 'beast', 'long', '#f4f9ff', '#ffb6d0'], ['Penguin', 'bird', 'none', '#2c3446', '#ffffff'], ['Ice Seal', 'fish', 'round', '#bcd8ee', '#ffffff'], ['Frost Bear', 'beast', 'round', '#e8f4ff', '#6fbfee'], ['Ice Phoenix', 'bird', 'horn', '#5fd0ff', '#ffffff']]],
-  ['lava', 'Lava Egg', 120000000, [43, 29, 20.2, 7.1, 0.7], '#ff6a2a', '#ffffff', '#3a2420', '#ff8a2a', '#5b2c1c', '#5a2a1e', '#2a1a18', '#ff7a1a',
+  ['lava', 'Lava Egg', 960000, [43, 29, 20.2, 7.1, 0.7], '#ff6a2a', '#ffffff', '#3a2420', '#ff8a2a', '#5b2c1c', '#5a2a1e', '#2a1a18', '#ff7a1a',
     [['Ember Slime', 'blob', 'none', '#ff7a2a', '#ffd23a'], ['Magma Newt', 'beast', 'none', '#c8321e', '#ffb02e'], ['Cinder Hound', 'beast', 'pointy', '#3a2a28', '#ff6a1a'], ['Lava Golem', 'beast', 'horn', '#4a3028', '#ff8a2a'], ['Volcano Drake', 'bird', 'horn', '#e5383b', '#ffcb3a']]],
-  ['jungle', 'Jungle Egg', 2400000000, [42, 30, 20.3, 7, 0.7], '#3fbf5a', '#ffffff', '#2f8a46', '#c9f06a', '#7a5230', '#9ad06a', '#3fbf5a', '#ffe066',
+  ['jungle', 'Jungle Egg', 12000000, [42, 30, 20.3, 7, 0.7], '#3fbf5a', '#ffffff', '#2f8a46', '#c9f06a', '#7a5230', '#9ad06a', '#3fbf5a', '#ffe066',
     [['Leaf Frog', 'blob', 'round', '#5fd04a', '#d8ff9a'], ['Parrot', 'bird', 'none', '#e5383b', '#2f8cff'], ['Monkey', 'beast', 'round', '#8a5a36', '#ffd9a8'], ['Tiger Cub', 'beast', 'round', '#ff9a2a', '#2a1a10'], ['Jade Serpent', 'fish', 'horn', '#1fa860', '#b8ffd8']]],
-  ['pirate', 'Pirate Egg', 48000000000, [43, 29, 20.4, 7, 0.6], '#2c3446', '#ffd23a', '#222838', '#ffd23a', '#4a2c1c', '#3a2418', '#7a2a24', '#ffd23a',
+  ['pirate', 'Pirate Egg', 150000000, [43, 29, 20.4, 7, 0.6], '#2c3446', '#ffd23a', '#222838', '#ffd23a', '#4a2c1c', '#3a2418', '#7a2a24', '#ffd23a',
     [['Deck Rat', 'beast', 'round', '#8a8f9a', '#ffb6c0'], ['Powder Crab', 'blob', 'horn', '#a8281e', '#2c2c34'], ['Pirate Parrot', 'bird', 'none', '#2fb45a', '#e5383b'], ['Bone Shark', 'fish', 'none', '#e8e4d4', '#2c3446'], ['Kraken Pup', 'blob', 'horn', '#7a2f9a', '#ffd23a']]],
-  ['abyss', 'Abyss Egg', 1000000000000, [43, 28, 20.6, 7.7, 0.7], '#1d3a7a', '#7ff0ff', '#14264a', '#3fe0ff', '#1e2c48', '#1b2f58', '#14264a', '#3fe0ff',
+  ['abyss', 'Abyss Egg', 2000000000, [43, 28, 20.6, 7.7, 0.7], '#1d3a7a', '#7ff0ff', '#14264a', '#3fe0ff', '#1e2c48', '#1b2f58', '#14264a', '#3fe0ff',
     [['Glow Shrimp', 'fish', 'horn', '#ff8ad8', '#7ff0ff'], ['Lantern Fish', 'fish', 'horn', '#2a3a6a', '#ffe566'], ['Jelly', 'blob', 'none', '#9a7bff', '#d8c8ff'], ['Deep Ray', 'bird', 'none', '#24406e', '#3fe0ff'], ['Abyss Leviathan', 'fish', 'horn', '#0e4a5c', '#5dffe0']]],
-  ['crystal', 'Crystal Egg', 20000000000000, [42, 29, 20.9, 7.4, 0.7], '#c47bff', '#ffffff', '#8a4fe0', '#f0d8ff', '#6a548a', '#e0c8ff', '#a35cf0', '#ffffff',
+  ['crystal', 'Crystal Egg', 25000000000, [42, 29, 20.9, 7.4, 0.7], '#c47bff', '#ffffff', '#8a4fe0', '#f0d8ff', '#6a548a', '#e0c8ff', '#a35cf0', '#ffffff',
     [['Gem Mouse', 'beast', 'round', '#d8b8ff', '#ff8ad8'], ['Prism Owl', 'bird', 'pointy', '#8fb8ff', '#f0d8ff'], ['Quartz Cat', 'beast', 'pointy', '#f4e8ff', '#a35cf0'], ['Amethyst Stag', 'beast', 'horn', '#a35cf0', '#ffffff'], ['Diamond Dragon', 'bird', 'horn', '#9ff0ff', '#ffffff']]],
-  ['aurora', 'Aurora Egg', 400000000000000, [42, 29, 20.9, 7.4, 0.7], '#25c9a0', '#ffffff', '#1c7a74', '#9dffd8', '#2c4a5a', '#b0f4e0', '#25c9a0', '#b48cff',
+  ['aurora', 'Aurora Egg', 310000000000, [42, 29, 20.9, 7.4, 0.7], '#25c9a0', '#ffffff', '#1c7a74', '#9dffd8', '#2c4a5a', '#b0f4e0', '#25c9a0', '#b48cff',
     [['Wisp', 'blob', 'none', '#9dffd8', '#b48cff'], ['Sky Hare', 'beast', 'long', '#b48cff', '#9dffd8'], ['Polar Fox', 'beast', 'pointy', '#e8fff8', '#25c9a0'], ['Halo Owl', 'bird', 'round', '#5dd8c0', '#ffe566'], ['Aurora Stag', 'beast', 'horn', '#25c9a0', '#ff8ad8']]],
-  ['galaxy', 'Galaxy Egg', 8000000000000000, [43, 28, 20.6, 7.7, 0.7], '#3a2a8c', '#ff9ae0', '#241a5c', '#ff8ad8', '#2a2448', '#3a2a8c', '#241a5c', '#ff8ad8',
+  ['galaxy', 'Galaxy Egg', 3800000000000, [43, 28, 20.6, 7.7, 0.7], '#3a2a8c', '#ff9ae0', '#241a5c', '#ff8ad8', '#2a2448', '#3a2a8c', '#241a5c', '#ff8ad8',
     [['Star Blob', 'blob', 'horn', '#ffe566', '#ff8ad8'], ['Moon Cat', 'beast', 'pointy', '#4a3f9a', '#ffe566'], ['Comet Bird', 'bird', 'none', '#5dd8ff', '#ff8ad8'], ['Nebula Whale', 'fish', 'none', '#6a3fc8', '#ff9ae0'], ['Cosmic Dragon', 'bird', 'horn', '#1c1448', '#ff5df2']]],
-  ['festive', 'Festive Egg', 160000000000000000, [42, 29, 21.1, 7.2, 0.7], '#e5383b', '#ffffff', '#e5383b', '#ffffff', '#7a4a30', '#2f8a4e', '#e5383b', '#ffffff',
+  ['festive', 'Festive Egg', 47000000000000, [42, 29, 21.1, 7.2, 0.7], '#e5383b', '#ffffff', '#e5383b', '#ffffff', '#7a4a30', '#2f8a4e', '#e5383b', '#ffffff',
     [['Snowball', 'blob', 'none', '#ffffff', '#e5383b'], ['Gingerbread Pup', 'beast', 'round', '#b87333', '#ffffff'], ['Elf Cat', 'beast', 'pointy', '#2fae4e', '#e5383b'], ['Reindeer', 'beast', 'horn', '#9a6a3c', '#e5383b'], ['Santa Yeti', 'beast', 'horn', '#f4f9ff', '#e5383b']]],
 ]
 
 // [id, name, price $, odds %, sign bg, sign text, roof, trim, wood, wall, chest body, bands, emblem, crew]
 // crew: [name, hat ('bandana' | 'cap' | 'straw' | 'tricorn' | 'helmet' | 'hood' | 'crown'), shirt, hat colour]
 const CHEST_TABLE = [
-  ['driftwood', 'Driftwood Chest', 2500, [44, 31, 17.3, 7.1, 0.6], '#2fb8c8', '#ffffff', '#a8ece4', '#ffffff', '#a8764a', '#d8b184', '#f2e2c0', '#35b8d8', 'star',
+  ['driftwood', 'Driftwood Chest', 510, [44, 31, 17.3, 7.1, 0.6], '#2fb8c8', '#ffffff', '#a8ece4', '#ffffff', '#a8764a', '#d8b184', '#f2e2c0', '#35b8d8', 'star',
     [['Deckhand', 'bandana', '#4aa0d8', '#e5383b'], ['Net Mender', 'straw', '#7ab86a', '#e8c46a'], ['Rower', 'cap', '#e8944a', '#2f6fe0'], ['Old Angler', 'straw', '#5a7a9a', '#c9a24a'], ['Raft Captain', 'tricorn', '#2b5fe0', '#3a2a20']]],
-  ['harbor', 'Harbor Chest', 100000, [41, 33, 18.4, 7, 0.6], '#f0483c', '#ffffff', '#2f8cff', '#ffffff', '#6a6058', '#b8ab98', '#2f7ef0', '#ffd23a', 'anchor',
+  ['harbor', 'Harbor Chest', 6700, [41, 33, 18.4, 7, 0.6], '#f0483c', '#ffffff', '#2f8cff', '#ffffff', '#6a6058', '#b8ab98', '#2f7ef0', '#ffd23a', 'anchor',
     [['Dock Boy', 'cap', '#ffffff', '#2f6fe0'], ['Sailor', 'cap', '#2f6fe0', '#ffffff'], ['Harbor Guard', 'helmet', '#c8392e', '#ffd23a'], ['Lighthouse Keeper', 'hood', '#e5383b', '#f4f6fa'], ['Harbor Master', 'tricorn', '#1d3a7a', '#1d2a4a']]],
-  ['pirate', 'Pirate Chest', 2500000, [42, 30, 20.4, 7, 0.6], '#232c48', '#ffffff', '#2a3350', '#ffd23a', '#4a2c1c', '#6a4028', '#8a4a24', '#ffc531', 'skull',
+  ['pirate', 'Pirate Chest', 65000, [42, 30, 20.4, 7, 0.6], '#232c48', '#ffffff', '#2a3350', '#ffd23a', '#4a2c1c', '#6a4028', '#8a4a24', '#ffc531', 'skull',
     [['Swabbie', 'bandana', '#8a8f9a', '#4a4f58'], ['Cannoneer', 'bandana', '#3a3f47', '#e5383b'], ['Lookout', 'bandana', '#c8392e', '#232c48'], ['First Mate', 'tricorn', '#5a2a20', '#2a1a14'], ['Pirate King', 'crown', '#8a1f2c', '#ffcb3a']]],
-  ['salvage', 'Salvage Chest', 75000000, [42, 29, 21.1, 7.2, 0.7], '#343c52', '#ffffff', '#ffe34a', '#2c3446', '#4a5266', '#6a7388', '#b8c2cc', '#ffd23a', 'magnet',
+  ['salvage', 'Salvage Chest', 690000, [42, 29, 21.1, 7.2, 0.7], '#343c52', '#ffffff', '#ffe34a', '#2c3446', '#4a5266', '#6a7388', '#b8c2cc', '#ffd23a', 'magnet',
     [['Scrapper', 'cap', '#e8944a', '#3a3f47'], ['Welder', 'helmet', '#5a6570', '#2c3446'], ['Crane Operator', 'helmet', '#ffd23a', '#ffd23a'], ['Diver Engineer', 'helmet', '#2f7ef0', '#d9a441'], ['Salvage Boss', 'helmet', '#2c3446', '#ff8a2a']]],
-  ['phantom', 'Phantom Chest', 2000000000, [43, 29, 20.2, 7.1, 0.7], '#2c5a60', '#e8fff8', '#3f8a90', '#c8fff0', '#26384a', '#3a5466', '#7ab8b8', '#2c5a60', 'skull',
+  ['phantom', 'Phantom Chest', 10000000, [43, 29, 20.2, 7.1, 0.7], '#2c5a60', '#e8fff8', '#3f8a90', '#c8fff0', '#26384a', '#3a5466', '#7ab8b8', '#2c5a60', 'skull',
     [['Wisp Sailor', 'bandana', '#7ac8c0', '#c8fff0'], ['Ghost Rower', 'hood', '#5a9a9a', '#3a6a70'], ['Drowned Gunner', 'bandana', '#3a6a70', '#9dffd8'], ['Spectre Mate', 'tricorn', '#26485a', '#9dffd8'], ['Phantom Captain', 'tricorn', '#14323a', '#5dffd4']]],
-  ['deepdive', 'Deep Dive Chest', 100000000000, [43, 28, 20.6, 7.7, 0.7], '#1668b0', '#ffffff', '#ffe34a', '#1d4f8a', '#1e3a5c', '#2a5a8a', '#2f6fd8', '#ffd23a', 'porthole',
+  ['deepdive', 'Deep Dive Chest', 280000000, [43, 28, 20.6, 7.7, 0.7], '#1668b0', '#ffffff', '#ffe34a', '#1d4f8a', '#1e3a5c', '#2a5a8a', '#2f6fd8', '#ffd23a', 'porthole',
     [['Snorkeler', 'cap', '#2fc8e8', '#ffd23a'], ['Frogman', 'hood', '#1c2c3a', '#2fc8e8'], ['Sub Pilot', 'cap', '#ffd23a', '#2f6fe0'], ['Hard-hat Diver', 'helmet', '#8a6a3a', '#d9a441'], ['Abyss Explorer', 'helmet', '#14264a', '#3fe0ff']]],
-  ['admiral', "Admiral's Chest", 3000000000000, [42, 29, 20.9, 7.4, 0.7], '#1d4fd8', '#ffd23a', '#2060e8', '#ffd23a', '#26406e', '#2a55b0', '#1d3fae', '#ffc531', 'anchor',
+  ['admiral', "Admiral's Chest", 4800000000, [42, 29, 20.9, 7.4, 0.7], '#1d4fd8', '#ffd23a', '#2060e8', '#ffd23a', '#26406e', '#2a55b0', '#1d3fae', '#ffc531', 'anchor',
     [['Cadet', 'cap', '#2f6fe0', '#ffffff'], ['Gunnery Officer', 'cap', '#1d3a7a', '#ffd23a'], ['Navigator', 'cap', '#ffffff', '#1d3a7a'], ['Commodore', 'tricorn', '#1d3fae', '#1d2a4a'], ['Grand Admiral', 'tricorn', '#f4f6fa', '#ffcb3a']]],
-  ['kraken', 'Kraken Chest', 100000000000000, [43, 28, 20.6, 7.7, 0.7], '#6a1f5c', '#ffb0e0', '#7a2f7a', '#ff8ad8', '#3a1c40', '#5a2c58', '#7a1f5c', '#ff8ad8', 'skull',
+  ['kraken', 'Kraken Chest', 94000000000, [43, 28, 20.6, 7.7, 0.7], '#6a1f5c', '#ffb0e0', '#7a2f7a', '#ff8ad8', '#3a1c40', '#5a2c58', '#7a1f5c', '#ff8ad8', 'skull',
     [['Ink Scout', 'hood', '#5a2c58', '#7a1f5c'], ['Tentacle Tamer', 'bandana', '#9a2f7a', '#ff8ad8'], ['Reef Witch', 'hood', '#3a1a5c', '#b04dff'], ['Kraken Hunter', 'helmet', '#4a1f4a', '#ff5db0'], ['Kraken Lord', 'crown', '#2a0f3a', '#ff8ad8']]],
-  ['frost', 'Frostbite Chest', 3000000000000000, [42, 29, 21.1, 7.2, 0.7], '#5fb7e8', '#ffffff', '#cfefff', '#ffffff', '#6a8aa8', '#a8c8e0', '#7cc8f2', '#ffffff', 'star',
+  ['frost', 'Frostbite Chest', 1600000000000, [42, 29, 21.1, 7.2, 0.7], '#5fb7e8', '#ffffff', '#cfefff', '#ffffff', '#6a8aa8', '#a8c8e0', '#7cc8f2', '#ffffff', 'star',
     [['Ice Picker', 'hood', '#7cc8f2', '#ffffff'], ['Husky Musher', 'hood', '#c8742f', '#f4f9ff'], ['Igloo Mason', 'cap', '#e6f7ff', '#5fb7e8'], ['Glacier Ranger', 'hood', '#2a6aa8', '#dff4ff'], ['Frost Queen', 'crown', '#bfe6ff', '#8fe3ff']]],
-  ['volcano', 'Volcano Chest', 100000000000000000, [43, 28, 20.6, 7.7, 0.7], '#c8321e', '#ffd23a', '#3a1b14', '#ff6a1a', '#2a1814', '#4a2820', '#5a1f14', '#ff7a1a', 'star',
+  ['volcano', 'Volcano Chest', 32000000000000, [43, 28, 20.6, 7.7, 0.7], '#c8321e', '#ffd23a', '#3a1b14', '#ff6a1a', '#2a1814', '#4a2820', '#5a1f14', '#ff7a1a', 'star',
     [['Ash Sweeper', 'bandana', '#5a504a', '#ff7a1a'], ['Smith', 'cap', '#8a4a24', '#3a1b14'], ['Lava Diver', 'helmet', '#c8321e', '#ffb02e'], ['Forge Master', 'helmet', '#3a1b14', '#ff6a1a'], ['Magma Titan', 'crown', '#7a1a10', '#ffb340']]],
-  ['celestial', 'Celestial Chest', 3000000000000000000, [42, 29, 20.9, 7.4, 0.7], '#f2d06a', '#ffffff', '#f4f0ff', '#ffd84a', '#8a7ac0', '#c8bce8', '#f4f0ff', '#ffd84a', 'star',
+  ['celestial', 'Celestial Chest', 570000000000000, [42, 29, 20.9, 7.4, 0.7], '#f2d06a', '#ffffff', '#f4f0ff', '#ffd84a', '#8a7ac0', '#c8bce8', '#f4f0ff', '#ffd84a', 'star',
     [['Star Page', 'cap', '#c8bce8', '#ffd84a'], ['Moon Fisher', 'straw', '#8a7ac0', '#fff1a8'], ['Comet Rider', 'helmet', '#5dd8ff', '#ffffff'], ['Sun Herald', 'hood', '#ffd84a', '#fff1a8'], ['Celestial King', 'crown', '#ffffff', '#ffd84a']]],
 ]
 
@@ -615,7 +627,7 @@ const summonList = (table, kind) =>
       const base = { id: `${id}_${r}`, name: u[0], rarity: SUMMON_RARITIES[r], r, source: index }
       return kind === 'egg'
         ? { ...base, form: u[1], ears: u[2], body: u[3], accent: u[4], luck: SUMMON.petLuck[r] * SUMMON.petTier ** index }
-        : { ...base, hat: u[1], shirt: u[2], hatColor: u[3], pay: (price / SUMMON.crewPayback) * SUMMON.crewPay[r] }
+        : { ...base, hat: u[1], shirt: u[2], hatColor: u[3], pay: (price / (SUMMON.crewPayback * SUMMON.crewPaybackGrowth ** index)) * SUMMON.crewPay[r] }
     })
     const look = { sign, signText, roof, trim, wood, wall }
     if (kind === 'egg') Object.assign(look, { shell: a, stripe: b })
@@ -629,13 +641,21 @@ export const CREW_BY_ID = Object.fromEntries(CHESTS.flatMap((c) => c.units.map((
 
 // --- Upgrades stall (money) ---------------------------------------------------------------
 export const UPGRADES = {
-  luck: { name: 'LUCK', values: [1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.3, 2.6, 3, 3.5, 4, 4.6, 5.3, 6, 7, 8, 9, 10.5, 12], price: 100, growth: 4.5 },
-  rope: { name: 'ROPE LENGTH', values: [40, 55, 70, 85, 100, 115, 130], price: 100, growth: 9 },
-  reel: { name: 'REEL POWER', values: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.75, 1.9, 2.05, 2.2, 2.4, 2.6, 2.8, 3], price: 100, growth: 4 },
+  luck: { name: 'LUCK', values: [1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2, 2.15, 2.3, 2.45, 2.6, 2.8, 3], price: 100, growth: 3.07 },
+  rope: { name: 'ROPE LENGTH', values: [40, 55, 70, 85, 100, 115, 130], price: 100, growth: 4.11 },
+  reel: { name: 'REEL POWER', values: [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.75, 1.9, 2.05, 2.2, 2.4, 2.6, 2.8, 3], price: 100, growth: 2.63 },
 }
 
 // --- Rebirth + Rebirth Shop (tokens are only ever earned, 1 per rebirth) --------------------
-export const REBIRTH = { cost: 100000, growth: 5, tokens: 1, max: 999 } // resets your money
+// Rebirth resets your money. costs[n] is the price of rebirth n + 1 (half the first magnet that
+// needs it); past the list each costs `after` x the previous. Money rewards scale x growth ** rebirths.
+export const REBIRTH = {
+  costs: [480000, 3.2e6, 2.2e7, 1.5e8, 3.8e8, 1e9, 2.6e9, 1.8e10, 1.2e11, 8e11, 5.5e12, 9.5e13, 1.7e15],
+  after: 2.6,
+  growth: 3,
+  tokens: 1,
+  max: 999,
+}
 export const PERKS = {
   walk: { name: 'WALK SPEED', max: 10, step: 0.02, cost: 1 },
   fish: { name: 'FISHING SPEED', max: 15, step: 0.02, cost: 1 },
@@ -664,16 +684,16 @@ export const MERCHANT = {
   mutationBoost: 3,
   maxSeconds: 4 * 3600, // a boost never stacks past this
   potions: [
-    potion('luck2s', '2x Luck Potion', 'luck2', 15, 2000, 'common', '#7dea5c', 1),
-    potion('luck2l', '2x Luck Potion', 'luck2', 30, 5000, 'uncommon', '#7dea5c', 0.8),
-    potion('luck4s', '4x Luck Potion', 'luck4', 15, 20000, 'rare', '#c47bff', 0.5),
-    potion('luck4l', '4x Luck Potion', 'luck4', 30, 40000, 'epic', '#c47bff', 0.35),
-    potion('gold', 'Gold Potion', 'gold', 15, 150000, 'epic', '#ffc531', 0.35),
-    potion('blood', 'Blood Potion', 'blood', 15, 750000, 'legendary', '#d8142e', 0.18),
-    potion('diamond', 'Diamond Potion', 'diamond', 15, 1500000, 'mythic', '#5df0ff', 0.1),
-    potion('cosmic', 'Cosmic Potion', 'cosmic', 15, 7500000, 'mythic', '#a86bff', 0.08),
-    potion('icicle', 'Icicle Potion', 'icicle', 15, 2500000, 'mythic', '#8fc4ff', 0.1),
-    potion('festive', 'Festive Potion', 'festive', 15, 6000000, 'mythic', '#ff4f5e', 0.08),
+    potion('luck2s', '2x Luck Potion', 'luck2', 15, 440, 'common', '#7dea5c', 1),
+    potion('luck2l', '2x Luck Potion', 'luck2', 30, 840, 'uncommon', '#7dea5c', 0.8),
+    potion('luck4s', '4x Luck Potion', 'luck4', 15, 2300, 'rare', '#c47bff', 0.5),
+    potion('luck4l', '4x Luck Potion', 'luck4', 30, 3600, 'epic', '#c47bff', 0.35),
+    potion('gold', 'Gold Potion', 'gold', 15, 8900, 'epic', '#ffc531', 0.35),
+    potion('blood', 'Blood Potion', 'blood', 15, 28000, 'legendary', '#d8142e', 0.18),
+    potion('diamond', 'Diamond Potion', 'diamond', 15, 45000, 'mythic', '#5df0ff', 0.1),
+    potion('cosmic', 'Cosmic Potion', 'cosmic', 15, 140000, 'mythic', '#a86bff', 0.08),
+    potion('icicle', 'Icicle Potion', 'icicle', 15, 65000, 'mythic', '#8fc4ff', 0.1),
+    potion('festive', 'Festive Potion', 'festive', 15, 120000, 'mythic', '#ff4f5e', 0.08),
   ],
 }
 
@@ -711,7 +731,7 @@ export const REWARDS = {
     { id: 'sell', kind: 'sell', goal: 2000, label: 'Sell treasure worth', reward: { money: 1500 } },
   ],
   // Extra pet / crew slots, bought with money only (index = slots already bought).
-  slots: { pet: [75000, 2500000], crew: [150000, 5000000] },
+  slots: { pet: [5500, 65000], crew: [8900, 100000] },
   offlineTimes: 10, // "Claim x10" on Welcome Back...
   offlinePrice: 5, // ...costs this many times the earnings ($, so the boost is +4x net)
 }

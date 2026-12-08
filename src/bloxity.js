@@ -362,7 +362,7 @@ function initFeatures(SDK) {
   attempt(() => SDK.party?.enable?.({ maxPartySize: NET.roomSize }))
   attempt(() => SDK.chat?.onMessage?.((m) => m && emit(chatListeners, m)))
   attempt(() => SDK.leaderboard?.define?.(LEADERBOARDS))
-  attempt(() => SDK.ads?.declareScreens?.({ panel: {}, gameplay: {} }))
+  attempt(() => SDK.ads?.declareScreens?.({ gameplay: {} }))
   attempt(() => SDK.ads?.onBreakStart?.(() => emit(adListeners, true)))
   attempt(() => SDK.ads?.onBreakEnd?.(() => emit(adListeners, false)))
   attempt(() => SDK.badges?.onEarned?.((b) => emit(badgeListeners, b)))
@@ -378,13 +378,15 @@ export function attachChatBubble(THREE, target, message, options) {
   }
 }
 
-let shownScreen = ''
-// 'gameplay' | 'panel': which screen is up, so Boxity can put banners around a panel.
-export function adScreen(type) {
-  if (type === shownScreen) return
-  shownScreen = type
+let shownWindow = null
+// No ads over the game's windows: an open one takes the banners down and is never reported as an
+// ad screen (Boxity puts banners, and may play a break, on a reported 'panel').
+export function adWindow(open) {
+  if (open === shownWindow) return
+  shownWindow = open
   try {
-    sdk()?.ads?.screen?.(type)
+    if (open) sdk()?.ads?.hideScreen?.()
+    else sdk()?.ads?.screen?.('gameplay')
   } catch {
     // Ignore.
   }

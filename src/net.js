@@ -13,7 +13,7 @@ import {
 import { applySave, claimSave, onEconomy, snapshot } from './economy.js'
 import { applyMarket, serverNow } from './market.js'
 import { applyKnobs } from './knobs.js'
-import { dockFloors, equippedUnits } from './progression.js'
+import { displays, dockFloors, equippedUnits } from './progression.js'
 import { home } from './home.js'
 
 export const net = {
@@ -59,11 +59,11 @@ function lookJson() {
 let sentLook = null
 let sentRest = null
 const unitsKey = (kind) => equippedUnits(kind).map((u) => `${u.kind}:${u.tier}`).join(',')
-// Call after the avatar, proportions, pets, crew or dock floors change.
+// Call after the avatar, proportions, pets, crew, dock floors or displayed treasure change.
 export function sendLook() {
   if (!net.connected) return
   const look = lookJson()
-  const rest = { pets: unitsKey('pet'), crew: unitsKey('crew'), floors: dockFloors() }
+  const rest = { pets: unitsKey('pet'), crew: unitsKey('crew'), floors: dockFloors(), stands: displays().map((d) => `${d.s}:${d.id}:${d.mutation}`).join(',') }
   const key = JSON.stringify(rest)
   if (look === sentLook && key === sentRest) return
   sentLook = look
