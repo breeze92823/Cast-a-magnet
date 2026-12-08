@@ -201,7 +201,7 @@ export function createFishing({ scene, camera, renderer, docks, player, getAnima
     if (!tutorial) return hud.setTip(null)
     const touch = hud.isTouch()
     if (placing()) {
-      hud.setTip(`Walk to a stand and ${touch ? 'tap the prompt' : 'press E'} to place your treasure!`)
+      hud.setTip('Place your treasure on a stand!')
       return hud.setTutorialActive(true)
     }
     const tips = {
