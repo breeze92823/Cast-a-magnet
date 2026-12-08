@@ -274,7 +274,6 @@ export function boostOffline(earned) {
 
 // --- Clock: playtime counts only while the tab is visible ----------------------------------------
 let last = performance.now()
-let saveIn = 0
 setInterval(() => {
   const now = performance.now()
   const dt = Math.min(5, (now - last) / 1000)
@@ -284,12 +283,7 @@ setInterval(() => {
   const before = giftsReady()
   P().giftTime += dt
   refreshDaily()
-  saveIn -= dt
   if (reset || giftsReady() !== before) changed('gifts')
-  else if (saveIn <= 0) {
-    saveIn = 15
-    save.saveProg()
-  }
   emit('tick')
 }, 1000)
 rollDay()

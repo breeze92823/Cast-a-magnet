@@ -889,6 +889,43 @@ export function paintDockSign(c, { owner = null, accent = '#d8a877', openText = 
   return c
 }
 
+// A plaza leaderboard: a title bar over ten ranked rows (the viewer's own one highlighted), or
+// `empty` when there are none. Paints into `c` (reused on repaint).
+export function paintLeaderboard(c, { title, accent, rows, empty }) {
+  c.width = 560
+  c.height = 780
+  const ctx = c.getContext('2d')
+  const dark = shadeHex(accent, 0.45)
+  ctx.fillStyle = '#13233f'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.fillStyle = accent
+  ctx.fillRect(0, 0, c.width, 110)
+  fitText(ctx, title.toUpperCase(), c.width / 2, 58, c.width - 40, 68, '#ffffff', dark)
+  const rankFill = ['#ffd84a', '#d8e2ee', '#e89a5a']
+  rows.forEach((row, i) => {
+    const y = 150 + i * 64
+    ctx.fillStyle = row.me ? '#2f7d46' : i % 2 ? '#1a2d4f' : '#20365d'
+    rrect(ctx, 12, y - 29, c.width - 24, 58, 12)
+    ctx.fill()
+    ctx.textBaseline = 'middle'
+    ctx.font = '700 40px Fredoka, "Arial Black", sans-serif'
+    ctx.textAlign = 'left'
+    ctx.fillStyle = rankFill[i] ?? '#9fb6dd'
+    ctx.fillText(`${i + 1}`, 28, y + 2)
+    ctx.textAlign = 'right'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillText(row.value, c.width - 28, y + 2)
+    const room = c.width - 28 - ctx.measureText(row.value).width - 24 - 84
+    let name = row.name
+    while (name.length > 1 && ctx.measureText(name === row.name ? name : `${name}…`).width > room) name = name.slice(0, -1)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = rankFill[i] ?? '#ffffff'
+    ctx.fillText(name === row.name ? name : `${name}…`, 84, y + 2)
+  })
+  if (!rows.length) fitText(ctx, empty, c.width / 2, c.height / 2, c.width - 60, 48, '#9fb6dd', null)
+  return c
+}
+
 // The "FISHING SPOT" mat at the end of every dock: a bright studded plate.
 export function paintFishingMat(c, { color = '#4fd6e2', text = 'FISHING SPOT' } = {}) {
   c.width = 512

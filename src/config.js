@@ -482,11 +482,13 @@ export const NET = {
   remoteRange: 140, // m: further ones are hidden
 }
 
-// Boxity leaderboards (the server reports the scores, backend src/platform.ts BOARDS).
+// Leaderboards: Boxity's (declared by bloxity.js, scores reported by the server, backend
+// src/platform.ts BOARDS) and the same three standing in the plaza (leaderboards.js; backend
+// src/leaderboard.ts).
 export const LEADERBOARDS = [
-  { id: 'money', label: 'Richest', format: 'compact' },
-  { id: 'rebirths', label: 'Rebirths', format: 'number' },
-  { id: 'discoveries', label: 'Discoveries', format: 'number' },
+  { id: 'money', label: 'Richest', format: 'compact', mode: 'best' },
+  { id: 'rebirths', label: 'Rebirths', format: 'number', mode: 'best' },
+  { id: 'discoveries', label: 'Discoveries', format: 'number', mode: 'best' },
 ]
 
 // The rewarded ad offered on the WELCOME BACK window: watch it to get the offline earnings again.
@@ -506,6 +508,15 @@ export const STALLS = {
   merchant: stallAt(5),
   upgrades: stallAt(6),
   promptRange: 4.6, // m from a stall's front where its prompt shows
+}
+
+// The plaza's own leaderboards (leaderboards.js), side by side in the one corner without a stall.
+export const PLAZA_BOARDS = {
+  ...stallAt(4, 19.2),
+  width: 2.8, height: 3.9, gap: 0.35,
+  lift: 1.1, // m from the ground to a board's lower edge
+  wood: '#8a5a36', woodDark: '#5b3a22',
+  accents: { money: '#2fae4e', rebirths: '#e2493f', discoveries: '#2f6fe0' },
 }
 
 // --- Eggs (pets) and chests (crew): shop/showroom.js, progression.js ------------------------

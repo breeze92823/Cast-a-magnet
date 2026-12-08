@@ -1,0 +1,133 @@
+/* The account bar and its windows (social.js), standalone play only. It sits in the top-left
+   corner, where Boxity's own toolbar would be inside its page. */
+.so-bar {
+  position: fixed;
+  z-index: 25;
+  top: calc(6px + env(safe-area-inset-top));
+  left: calc(6px + env(safe-area-inset-left));
+  display: flex;
+  gap: 6px;
+  font-family: Fredoka, sans-serif;
+}
+.so-bar[hidden] {
+  display: none;
+}
+.so-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 50px;
+  height: 46px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(12, 24, 48, 0.72);
+  color: #fff;
+  font: 600 10px/1.1 Fredoka, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.so-btn svg,
+.uw-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.so-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.uw-friends .uw-icon,
+.uw-wardrobe .uw-icon {
+  color: #fff;
+}
+
+.so-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.so-head {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: #9fd4ff;
+}
+.so-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.so-row .ubtn {
+  min-height: 44px;
+  padding-inline: 14px;
+}
+.so-pfp {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #22345c;
+  object-fit: cover;
+}
+.so-text {
+  flex: 1 1 120px;
+  min-width: 0;
+  color: #fff;
+}
+.so-text b,
+.so-text small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.so-text small {
+  opacity: 0.7;
+}
+.so-note,
+.so-empty {
+  color: #fff;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.so-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.so-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 118px;
+  padding: 8px 6px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  font: 600 12px/1.2 Fredoka, sans-serif;
+  cursor: pointer;
+}
+.so-item.on {
+  border-color: #6ee05a;
+  background: rgba(110, 224, 90, 0.18);
+}
+.so-item small {
+  opacity: 0.65;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.so-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}

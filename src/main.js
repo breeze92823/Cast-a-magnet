@@ -18,6 +18,7 @@ import { applyProportions } from './avatar/loader.js'
 import { createEmotePlayer } from './avatar/emotes.js'
 import { createRemotePlayers } from './remotePlayers.js'
 import { createNeighbours } from './neighbours.js'
+import { createLeaderboards } from './leaderboards.js'
 import { home, onHome, spawnOf } from './home.js'
 import { createFpsMeter } from './fps.js'
 import { knobs, onKnobs } from './knobs.js'
@@ -36,6 +37,8 @@ import { onEconomy, onOffline } from './economy.js'
 import * as save from './fishing/save.js'
 import { createFishing } from './fishing/fishing.js'
 import { showWelcome } from './ui/rewardWindows.js'
+// After fishing.js: loading ui/frame.js before the HUD would trip the windows' import cycle.
+import { createSocialBar } from './ui/social.js'
 
 // Boot order: Bloxity SDK -> renderer -> Rapier (async wasm) -> ground + sky + lighting,
 // player body -> avatar (async, swaps in when ready) -> loop. The SDK is optional at every step.
@@ -193,6 +196,7 @@ bloxity.onEmote((id) => {
   sendEmote(id)
 })
 const remotes = createRemotePlayers(scene, playerGroup)
+const socialBar = createSocialBar((t) => fishing.hud.toast(t)) // login, friends, invite, avatar: own host only
 const neighbours = createNeighbours(scene, docks) // everyone's dock: names, floors, crew
 // The server gave us another dock: go there if we are still at the old one's spawn.
 const SPAWN_REACH = 8 // m
@@ -230,15 +234,15 @@ const magnetShop = createMagnetShop(scene)
 const sellShop = createSellShop(scene)
 const dockUpgrade = createDockUpgrade(docks, (t) => fishing.hud.toast(t)) // floors bought at the dock's upgrade board
 const stalls = createStalls(scene) // eggs, crew, fuse machine, merchant, upgrades + rebirth shop
+createLeaderboards(scene) // Richest, Rebirths, Discoveries
 const companions = createCompanions(scene, player) // equipped pets and crew
 
-// What the crew earned while away (the local save now, the server's once it loads).
+// What the crew earned while away, known once the server's save loads.
 const welcomeBack = (pay) => showWelcome(pay) // the WELCOME BACK window (src/ui/rewardWindows.js)
 onOffline(welcomeBack)
-const offline = prog.collectOffline(save.prog().lastSeen)
-if (offline) welcomeBack(offline)
 onEconomy((reason) => reason === 'load' && companions.refresh())
 onServer('replaced', () => fishing.hud.toast('Your account is playing somewhere else. Reload to play here.'))
+onServer('serverError', () => fishing.hud.toast("Couldn't load your save, so nothing is being saved. Reload to try again."))
 startNet()
 // Boxity events: the multipliers are read where they apply (progression.js, player.js).
 let eventTime = knobs.timeOfDay
@@ -277,6 +281,7 @@ renderer.setAnimationLoop(() => {
   neighbours.update()
   remotes.update(dt, playerGroup.position)
   fps.update(dt)
+  socialBar?.update(canEmote() && !isShowroomOpen()) // out of the way while fishing or shopping
   if (!shownLoading) bloxity.adScreen(modal.current || isShowroomOpen() ? 'panel' : 'gameplay')
 
   updateCamera(camera, dt)

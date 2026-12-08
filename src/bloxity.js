@@ -277,17 +277,6 @@ export function getSkinTextureUrl() {
   }
 }
 
-export const canCustomize = () => typeof sdk()?.avatar?.toggleCustomizer === 'function'
-
-// Opens / closes the portal's avatar editor; edits come back through onAvatarChanged.
-export function toggleCustomizer() {
-  try {
-    sdk()?.avatar.toggleCustomizer()
-  } catch {
-    // Ignore.
-  }
-}
-
 // --- Game server ------------------------------------------------------
 // Bloxity hosting has no fixed socket URL: the matchmaker picks a pod with room (or wakes one) and
 // the SDK returns its endpoint (the dev channel reaches the dev backend, prod the prod one). Each
@@ -482,6 +471,58 @@ export function onEnvironmentChanged(fn) {
   }
 }
 
+// --- Outside the Boxity page (ui/social.js) ------------------------------------
+// True when the game runs on its own host. Inside bloxity.io (always an iframe) Boxity draws
+// login, friends, invite and the avatar editor itself, so the game must not.
+export function standalone() {
+  try {
+    const SDK = sdk()
+    return !!SDK && !SDK.portal.isInIframe()
+  } catch {
+    return false
+  }
+}
+
+const quietly = async (fn, otherwise) => {
+  try {
+    return (await fn()) ?? otherwise
+  } catch (err) {
+    console.warn('[bloxity] call failed', err)
+    return otherwise
+  }
+}
+// Call straight from a click: browsers block a popup opened later.
+export const login = () => quietly(() => sdk()?.auth.showAuthPopup(), null)
+export const logout = () => quietly(() => sdk()?.auth.logout(), null)
+export const getFriends = () => quietly(() => sdk()?.social.getFriends(), [])
+export const inviteToRoom = (userId) => quietly(() => sdk()?.social.inviteFriend(userId, GAME_SLUG), false)
+export const addFriend = (userId) => quietly(async () => !!(await sdk()?.social.sendFriendRequest(userId))?.success, false)
+// What this player owns and wears: { items: [{ id, name, type, iconUrl, owned, equipped }] }.
+export const getInventory = () => quietly(() => sdk()?.avatar.getInventory(), { items: [] })
+// Wears an owned item, or takes it off; the change comes back through onAvatarChanged.
+export const toggleItem = (id) => quietly(() => sdk()?.avatar.toggleItem(id), false)
+// A link that drops whoever opens it into our room; '' while we are in none.
+export function inviteLink() {
+  try {
+    const SDK = sdk()
+    if (!SDK?.social?.getInviteFriendsLink) return ''
+    const link = SDK.social.getInviteFriendsLink({ gameSlug: GAME_SLUG })
+    return /[?&]roomId=/.test(link) ? link : ''
+  } catch {
+    return ''
+  }
+}
+// A friend's picture path -> absolute http(s) URL, '' if unusable.
+export function assetUrl(raw) {
+  if (typeof raw !== 'string' || !raw) return ''
+  try {
+    const url = new URL(raw, environment().staticUrl)
+    return /^https?:$/.test(url.protocol) ? url.href : ''
+  } catch {
+    return ''
+  }
+}
+
 // --- Portal -----------------------------------------------------------
 export function showMenu() {
   try {
@@ -497,6 +538,13 @@ export function showMenu() {
 // default footprint the SDK itself assumes until the portal reports, so the HUD is laid out
 // the same everywhere. Returns an unsubscribe.
 export function onReservedAreas(fn) {
+  if (standalone()) {
+    // Our account bar (ui/social.css); the full width on phones, where the HUD sits under it.
+    const own = () => fn([{ id: 'toolbar', left: 0, top: 0, width: window.innerWidth < 640 ? window.innerWidth : 232, height: 58 }])
+    window.addEventListener('resize', own)
+    own()
+    return () => window.removeEventListener('resize', own)
+  }
   try {
     const off = sdk()?.ui?.onReservedAreasChange?.((areas) => fn(Array.isArray(areas) ? areas : []))
     if (typeof off === 'function') return off
