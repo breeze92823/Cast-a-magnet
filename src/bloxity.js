@@ -2,11 +2,29 @@
 // here may throw when the SDK is missing: a blocked sdk.bloxity.io leaves the
 // game fully playable on the default avatar and keyboard controls.
 // Docs: https://docs.bloxity.io/#html5
-import { GAME_SLUG, GAME_TITLE, SETTINGS, DEV_MODE, coerceSetting } from './config.js'
+import { GAME_SLUG, GAME_TITLE, SETTINGS, DEV_MODE, LEADERBOARDS, NET, coerceSetting } from './config.js'
 
 export function sdk() {
   if (DEV_MODE) return null
   return (typeof window !== 'undefined' && window.Legion && window.Legion.SDK) || null
+}
+
+// --- Environment (docs: never guess it; production when nothing was told) -------
+const PROD_ENV = {
+  env: 'prod',
+  apiUrl: 'https://api.bloxity.io',
+  playUrl: 'https://play.bloxity.io',
+  portalUrl: 'https://bloxity.io',
+  staticUrl: 'https://static.bloxity.io',
+}
+export function environment() {
+  try {
+    const told = sdk()?.environment?.() ?? window.BLOXITY_ENV
+    if (told?.apiUrl) return { ...PROD_ENV, ...told }
+  } catch {
+    // Older SDK builds have no environment().
+  }
+  return PROD_ENV
 }
 
 // --- State --------------------------------------------------------------
@@ -112,13 +130,7 @@ export function getPfp() {
   const raw = authState.user?.pfp || authState.guest?.pfp
   if (typeof raw !== 'string' || !raw) return ''
   try {
-    let base = 'https://static.bloxity.io'
-    try {
-      base = sdk()?.environment?.()?.staticUrl || base
-    } catch {
-      // Older SDK builds have no environment().
-    }
-    const url = new URL(raw, base)
+    const url = new URL(raw, environment().staticUrl)
     return /^https?:$/.test(url.protocol) ? url.href : ''
   } catch {
     return ''
@@ -178,12 +190,16 @@ export function init() {
     }
 
     unsubscribers.push(
-      SDK.player.onEvent((event) => {
+      SDK.player.onEvent((event, data) => {
         if (event === 'respawn_request') emit(respawnListeners)
+        else if (event === 'play_emote' && typeof data === 'string') emit(emoteListeners, data)
+        else if (event === 'stop_emote') emit(emoteListeners, '')
+        else if (event === 'pointer_lock_changed') emit(pointerListeners, !!data)
       }),
     )
+    initFeatures(SDK)
 
-    SDK.game.loadingStep('Building the island')
+    SDK.game.loadingStep('Building the docks')
   } catch (err) {
     console.warn('[bloxity] init failed; running without the SDK', err)
     authState.ready = true
@@ -305,13 +321,7 @@ export function launchRoomId() {
 // can't be found. A bare id needs the matchmaker's cross-pod directory (a plain joinById through
 // any relay would usually land on another pod); a relay~room id is joined through its relay.
 export async function locateRoom(id) {
-  const playUrl = (() => {
-    try {
-      return sdk()?.environment?.()?.playUrl
-    } catch {
-      return '' // Older SDK builds have no environment().
-    }
-  })()
+  const playUrl = sdk() ? environment().playUrl : ''
   if (!playUrl || !id) return null
   const base = playUrl.replace(/\/$/, '')
   const [relay, roomId] = id.includes('~') ? id.split('~', 2) : ['', id]
@@ -327,6 +337,136 @@ export async function locateRoom(id) {
 export function updateRoom(roomId) {
   try {
     sdk()?.game?.updateRoom?.(roomId)
+  } catch {
+    // Ignore.
+  }
+}
+
+// --- Platform features ----------------------------------------------------
+const emoteListeners = new Set()
+const pointerListeners = new Set()
+const chatListeners = new Set()
+const adListeners = new Set()
+const badgeListeners = new Set()
+const on = (set) => (fn) => {
+  set.add(fn)
+  return () => set.delete(fn)
+}
+export const onEmote = on(emoteListeners) // fn(emoteId), '' = stop
+export const onPointerLock = on(pointerListeners) // fn(locked): the portal took / gave back the mouse
+export const onChat = on(chatListeners) // fn({ userId, text, isLocalPlayer, ... })
+export const onAdBreak = on(adListeners) // fn(true) when an ad covers the game, fn(false) after
+export const onBadge = on(badgeListeners) // fn(badge) when a Game Ribbon is earned
+
+// Everything announced on boot, right after init(). Each call on its own: an older SDK
+// missing one namespace must not stop the others.
+function initFeatures(SDK) {
+  const attempt = (fn) => {
+    try {
+      const off = fn()
+      if (typeof off === 'function') unsubscribers.push(off)
+    } catch (err) {
+      console.warn('[bloxity] feature unavailable', err)
+    }
+  }
+  attempt(() => SDK.game.registerFeature?.('emotes'))
+  attempt(() => SDK.party?.enable?.({ maxPartySize: NET.roomSize }))
+  attempt(() => SDK.chat?.onMessage?.((m) => m && emit(chatListeners, m)))
+  attempt(() => SDK.leaderboard?.define?.(LEADERBOARDS))
+  attempt(() => SDK.ads?.declareScreens?.({ panel: {}, gameplay: {} }))
+  attempt(() => SDK.ads?.onBreakStart?.(() => emit(adListeners, true)))
+  attempt(() => SDK.ads?.onBreakEnd?.(() => emit(adListeners, false)))
+  attempt(() => SDK.badges?.onEarned?.((b) => emit(badgeListeners, b)))
+}
+
+// The speech bubble over a character (Boxity draws the chat itself). Returns { remove() }.
+export function attachChatBubble(THREE, target, message, options) {
+  try {
+    const chat = sdk()?.chat
+    return chat?.attachBubble(THREE, target, chat.bubbleText(message), options) ?? null
+  } catch {
+    return null
+  }
+}
+
+let shownScreen = ''
+// 'gameplay' | 'panel': which screen is up, so Boxity can put banners around a panel.
+export function adScreen(type) {
+  if (type === shownScreen) return
+  shownScreen = type
+  try {
+    sdk()?.ads?.screen?.(type)
+  } catch {
+    // Ignore.
+  }
+}
+
+export function adsAvailable() {
+  try {
+    return !!sdk()?.ads?.isAvailable?.()
+  } catch {
+    return false
+  }
+}
+// { status: 'completed' | ..., rewardToken? }; only 'completed' earns the reward.
+export async function showRewardedAd(placement) {
+  try {
+    return (await sdk()?.ads?.showRewarded?.(placement)) ?? { status: 'disabled' }
+  } catch {
+    return { status: 'error' }
+  }
+}
+
+// The access token the game server verifies; '' when there is none.
+export function getToken() {
+  try {
+    return sdk()?.auth?.getToken?.() || ''
+  } catch {
+    return ''
+  }
+}
+
+// What this player wears, as the other clients receive it: { k: outfit key, e: equipped ids,
+// p: proportions }. Ids only, never URLs. Guests have a look too.
+export function getLook() {
+  const equipped = getEquippedAvatar() ?? authState.user?.avatar ?? authState.guest?.avatar
+  const proportions = getProportions() ?? equipped?.proportions ?? null
+  if (!equipped && !proportions) return null
+  const e = {}
+  for (const [key, id] of Object.entries(equipped ?? {})) if (key !== 'proportions' && id != null) e[key] = String(id)
+  let k = ''
+  try {
+    k = sdk()?.avatar?.getOutfitKey?.() || ''
+  } catch {
+    // The manual avatar path needs no key.
+  }
+  return { k, e, p: proportions }
+}
+
+// The room's join toasts: Boxity shows one only when that player is a friend.
+export function reportPlayer(name, wasAlreadyThere) {
+  try {
+    sdk()?.game?.[wasAlreadyThere ? 'playerInRoom' : 'playerJoined']?.(name)
+  } catch {
+    // Ignore.
+  }
+}
+
+// A party launched from Boxity: say which room we landed in (Boxity seats hosted games itself).
+export async function reportParty(roomId) {
+  try {
+    const party = await sdk()?.party?.getLaunch?.()
+    if (party) sdk().party.joined(roomId)
+  } catch {
+    // Not a party launch.
+  }
+}
+
+// The embedded handshake can tell the environment after init.
+export function onEnvironmentChanged(fn) {
+  try {
+    const off = sdk()?.onEnvironmentChanged?.(fn)
+    if (typeof off === 'function') unsubscribers.push(off)
   } catch {
     // Ignore.
   }
@@ -369,15 +509,4 @@ function estimatedReservedAreas(w, h) {
     { id: 'toolbar', left: 0, top: 0, width: Math.min(w, w < 480 ? w : 330), height: toolbarHeight },
     { id: 'chat', left: 0, top: toolbarHeight, width: Math.round(chatWidth + 8), height: compact ? 140 : 180 },
   ]
-}
-
-export function requestFullscreen(on) {
-  try {
-    const SDK = sdk()
-    if (!SDK) return
-    if (on) SDK.portal.requestFullscreen()
-    else SDK.portal.exitFullscreen()
-  } catch {
-    // Ignore.
-  }
 }

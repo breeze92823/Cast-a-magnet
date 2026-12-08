@@ -1,0 +1,933 @@
+/* Upgrades, Rebirth, Rebirth Shop, Merchant, Fuse, Pets and Crew windows (window.js). They sit
+   in the Magnet shop's frame (shop.css .ms-*). Sizes follow --u so they read on any screen. */
+.fx-win [hidden] {
+  display: none !important;
+}
+.fx-win i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 1.2);
+  position: relative;
+}
+.fx-win .ms-title {
+  white-space: nowrap;
+}
+
+/* --- Buttons ------------------------------------------------------------------------ */
+.fx-win .fx-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 0.8);
+  min-height: 44px;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 1.8);
+  border-radius: calc(var(--u) * 1.2);
+  border: calc(var(--u) * 0.35) solid #0a0f1b;
+  box-shadow: inset 0 calc(var(--u) * -0.6) 0 rgba(0, 0, 0, 0.22);
+  font-size: calc(var(--u) * 2.4);
+  -webkit-text-stroke: calc(var(--u) * 0.35) #0b1a3a;
+  paint-order: stroke fill;
+  white-space: nowrap;
+}
+.fx-btn i {
+  width: calc(var(--u) * 2.8);
+  height: calc(var(--u) * 2.8);
+  flex: none;
+}
+.fx-btn:active {
+  transform: translateY(2px) scale(0.97);
+}
+.fx-btn.green {
+  background: linear-gradient(#7cf05a, #33b628);
+}
+.fx-btn.blue {
+  background: linear-gradient(#5aa2ff, #2463e0);
+}
+.fx-btn.red {
+  background: linear-gradient(#ff6a70, #cc2232);
+}
+.fx-btn.purple {
+  background: linear-gradient(#b06aff, #6d2fd0);
+}
+.fx-btn.dim {
+  background: linear-gradient(#b9bfca, #7d8494);
+}
+.fx-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: calc(var(--u) * 1);
+  font-size: calc(var(--u) * 2.8);
+  -webkit-text-stroke: calc(var(--u) * 0.35) #0b1a3a;
+  paint-order: stroke fill;
+}
+.fx-compare em {
+  font-style: normal;
+  font-size: 0.7em;
+}
+.fx-compare .up {
+  color: #8dff6a;
+  font-size: 1.35em;
+}
+
+/* --- Upgrades ------------------------------------------------------------------------- */
+.fx-upgrades.ms-win {
+  height: min(92dvh, 600px);
+}
+.fx-upgrades .ms-head {
+  background: linear-gradient(90deg, #ff9a1f, #ffc83a 60%, #f0a020);
+}
+.up-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--u) * 1.2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.up-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.9);
+  padding: calc(var(--u) * 1.4);
+  background: #0f1624;
+  border: calc(var(--u) * 0.35) solid #242f47;
+  border-radius: calc(var(--u) * 1.6);
+  text-align: center;
+}
+.up-icon {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  flex: none;
+}
+.up-name {
+  font-size: calc(var(--u) * 3.2);
+}
+.up-lv,
+.rb-lv {
+  font-size: calc(var(--u) * 1.8);
+  color: #b9c4da;
+}
+.up-label {
+  font-size: calc(var(--u) * 1.8);
+  color: #dfe6f5;
+}
+.up-sub {
+  min-height: 1.2em;
+  font-size: calc(var(--u) * 1.7);
+  font-weight: 600;
+  color: #b9c4da;
+  text-align: center;
+}
+.up-desc {
+  font-size: calc(var(--u) * 1.8);
+  font-weight: 600;
+  color: #cfd8ea;
+}
+.up-price {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  min-height: calc(var(--u) * 3.6);
+  font-size: calc(var(--u) * 2.6);
+}
+.up-price i {
+  width: calc(var(--u) * 3.6);
+  height: calc(var(--u) * 3.6);
+}
+.up-card .fx-btn {
+  align-self: stretch;
+  font-size: calc(var(--u) * 2.8);
+}
+
+/* --- Rebirth Shop ---------------------------------------------------------------------- */
+.fx-rebirthshop.ms-win {
+  width: min(96vw, 1080px);
+}
+.fx-rebirthshop .ms-head {
+  background: linear-gradient(90deg, #ff6ac8, #b47cff 50%, #4a9bff);
+}
+.rb-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.35) solid #242f47;
+  border-radius: calc(var(--u) * 1.4);
+  background: #0f1624;
+  font-size: calc(var(--u) * 2.2);
+}
+.rb-tokens i,
+.rb-cost i {
+  width: calc(var(--u) * 3.8);
+  height: calc(var(--u) * 3.8);
+  flex: none;
+}
+.rb-tokens b {
+  font-size: calc(var(--u) * 2.8);
+  color: #c9a8ff;
+}
+.rb-tokens small {
+  margin-left: auto;
+  font-size: calc(var(--u) * 1.7);
+  color: #cfd8ea;
+}
+.rb-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content;
+  gap: calc(var(--u) * 1.2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.rb-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 1.4);
+  background: #0f1624;
+  border: calc(var(--u) * 0.35) solid #242f47;
+  border-radius: calc(var(--u) * 1.6);
+}
+.rb-top {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+}
+.rb-top > i {
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  flex: none;
+}
+.rb-name {
+  font-size: calc(var(--u) * 2.4);
+}
+.rb-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1);
+}
+.rb-cost {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  font-size: calc(var(--u) * 2.6);
+  color: #ff7a8c;
+}
+.rb-foot .fx-btn {
+  flex: 1;
+  max-width: calc(var(--u) * 26);
+}
+
+/* --- Rebirth ----------------------------------------------------------------------------- */
+.fx-rebirth.ms-win {
+  width: min(94vw, 580px);
+  height: auto;
+  max-height: 94dvh;
+}
+.fx-rebirth .ms-head {
+  background: linear-gradient(90deg, #ff4f86, #8a5cff 55%, #2fa8ff);
+}
+.rw {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--u) * 1.4);
+  overflow-y: auto;
+  touch-action: pan-y;
+  text-align: center;
+}
+.rw-count {
+  font-size: calc(var(--u) * 3.6);
+}
+.rw-gain {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--u) * 1.6);
+  font-size: calc(var(--u) * 2);
+  color: #8dff6a;
+}
+.rw-gain span {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+}
+.rw-gain i {
+  width: calc(var(--u) * 3.2);
+  height: calc(var(--u) * 3.2);
+}
+.rw-bar {
+  position: relative;
+  flex: none;
+  height: calc(var(--u) * 4.4);
+  border-radius: 99px;
+  background: #0a0f1b;
+  border: calc(var(--u) * 0.35) solid #2a3550;
+  overflow: hidden;
+}
+.rw-bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#7cf05a, #33b628);
+}
+.rw-bar b {
+  position: relative;
+  display: block;
+  font-size: calc(var(--u) * 2.2);
+  line-height: calc(var(--u) * 3.7);
+  -webkit-text-stroke: calc(var(--u) * 0.3) #0b1a3a;
+  paint-order: stroke fill;
+}
+.rw-warn {
+  font-size: calc(var(--u) * 1.7);
+  font-weight: 600;
+  color: #ffc7ce;
+}
+.fx-win .rw-go {
+  font-size: calc(var(--u) * 3.4);
+}
+.rw-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 1);
+}
+.rw-row .fx-btn {
+  flex: 1;
+}
+
+/* --- Merchant -------------------------------------------------------------------------- */
+.fx-merchant.ms-win {
+  width: min(96vw, 760px);
+}
+.fx-merchant .ms-head {
+  background: linear-gradient(90deg, #17b39a, #4a8fd0 55%, #8a4fe0);
+}
+.mc-head {
+  text-align: center;
+  font-size: calc(var(--u) * 2.2);
+}
+.mc-head b {
+  display: block;
+  font-size: calc(var(--u) * 4.4);
+  color: #ffd873;
+  -webkit-text-stroke: calc(var(--u) * 0.45) #0b1a3a;
+  paint-order: stroke fill;
+}
+.mc-head small {
+  font-size: calc(var(--u) * 1.6);
+  color: #cfd8ea;
+}
+.mc-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 0.9);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.mc-row {
+  flex: none;
+  border-radius: calc(var(--u) * 1.6);
+  border: calc(var(--u) * 0.35) solid #0a0f1b;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 22%, #1a2336), #1a2336 75%);
+}
+.mc-row.out {
+  opacity: 0.75;
+}
+.mc-main {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  width: 100%;
+  padding: calc(var(--u) * 1);
+  background: none;
+  text-align: left;
+}
+.mc-icon {
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  flex: none;
+  padding: calc(var(--u) * 0.7);
+  border-radius: calc(var(--u) * 1.4);
+  background: rgba(8, 12, 22, 0.6);
+}
+.mc-info {
+  flex: 1;
+  min-width: 0;
+}
+.mc-name {
+  font-size: calc(var(--u) * 2.9);
+  color: var(--rc);
+  -webkit-text-stroke: calc(var(--u) * 0.35) #0b1a3a;
+  paint-order: stroke fill;
+}
+.mc-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.2) calc(var(--u) * 1.4);
+  font-size: calc(var(--u) * 1.7);
+}
+.mc-time {
+  color: #ffd873;
+}
+.mc-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(var(--u) * 0.8);
+}
+.mc-price {
+  font-size: calc(var(--u) * 2.8);
+}
+.mc-price.none {
+  color: #9aa6bd;
+}
+.mc-badge {
+  min-width: calc(var(--u) * 14);
+  padding: calc(var(--u) * 0.2) calc(var(--u) * 1);
+  border-radius: calc(var(--u) * 0.9);
+  border: 2px solid #0a0f1b;
+  background: linear-gradient(var(--rc), var(--rd));
+  font-size: calc(var(--u) * 1.8);
+  text-align: center;
+  -webkit-text-stroke: calc(var(--u) * 0.3) #0b1a3a;
+  paint-order: stroke fill;
+}
+.mc-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1);
+  padding: 0 calc(var(--u) * 1) calc(var(--u) * 1);
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+}
+
+/* --- Pets / Crew ---------------------------------------------------------------------- */
+.fx-inv-pet .ms-head {
+  background: linear-gradient(90deg, #ff9a1f, #ff6f61);
+}
+.fx-inv-crew .ms-head {
+  background: linear-gradient(90deg, #17a8c8, #2f6fe0);
+}
+.inv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1);
+}
+.inv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.4) calc(var(--u) * 2);
+  font-size: calc(var(--u) * 2);
+}
+.inv-stats b {
+  color: #ffd873;
+}
+.inv-total {
+  color: #8dff6a;
+}
+.inv-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(92px, calc(var(--u) * 15)), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: calc(var(--u) * 0.9);
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.inv-empty {
+  grid-column: 1 / -1;
+  padding: calc(var(--u) * 5) calc(var(--u) * 2);
+  text-align: center;
+  font-size: calc(var(--u) * 2.4);
+  color: #cfd8ea;
+}
+.fx-win .inv-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.4) solid var(--rc);
+  background: radial-gradient(circle at 50% 35%, var(--rd), #141c2e 75%);
+  min-width: 0;
+}
+.fx-win .inv-card.v1 {
+  box-shadow: 0 0 calc(var(--u) * 1.4) #ffd83a inset;
+}
+.fx-win .inv-card.v2 {
+  box-shadow: 0 0 calc(var(--u) * 1.8) #ff6ae8 inset;
+}
+.fx-win .inv-card.sel {
+  outline: calc(var(--u) * 0.45) solid #fff;
+}
+.inv-card img {
+  width: 78%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.inv-name {
+  max-width: 100%;
+  font-size: max(10px, calc(var(--u) * 1.6));
+  line-height: 1.1;
+  min-height: 2.2em;
+}
+.inv-power {
+  font-size: max(10px, calc(var(--u) * 1.6));
+  color: #8dff6a;
+}
+.inv-size,
+.inv-on,
+.inv-lock {
+  position: absolute;
+  font-size: max(9px, calc(var(--u) * 1.4));
+}
+.inv-size {
+  top: 2px;
+  left: 4px;
+  color: #ffd873;
+}
+.inv-on {
+  top: 2px;
+  right: 4px;
+  color: #8dff6a;
+  font-size: max(13px, calc(var(--u) * 2.4));
+}
+.inv-lock {
+  right: 4px;
+  top: calc(var(--u) * 3.2);
+}
+.inv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 0.8);
+}
+.inv-sel {
+  font-size: calc(var(--u) * 2);
+}
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 0.8);
+  margin-left: auto;
+}
+
+/* --- Fuse Machine ---------------------------------------------------------------------- */
+.fx-fuse.ms-win {
+  width: min(96vw, 700px);
+}
+.fx-fuse .ms-head {
+  background: linear-gradient(90deg, #8a1fd8, #d04fff 55%, #7a1fb8);
+}
+.fx-fuse .fx-body {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.fu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 1);
+  text-align: center;
+}
+.fx-win .fu-tab {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  min-height: 52px;
+  padding: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1.2);
+  border: calc(var(--u) * 0.35) solid #0a0f1b;
+  background: linear-gradient(#8d96a8, #5a6272);
+  font-size: max(10px, calc(var(--u) * 1.5));
+}
+.fx-win .fu-tab.on {
+  background: linear-gradient(#ffc04a, #f08a10);
+}
+.fu-tab i {
+  width: max(28px, calc(var(--u) * 5));
+  height: max(28px, calc(var(--u) * 5));
+}
+.fu-info {
+  font-size: calc(var(--u) * 2.9);
+  -webkit-text-stroke: calc(var(--u) * 0.35) #0b1a3a;
+  paint-order: stroke fill;
+}
+.fu-info b {
+  color: #ff6a6a;
+}
+.fu-info small {
+  font-size: calc(var(--u) * 2.1);
+}
+.fu-info em {
+  font-style: normal;
+  color: #8dff6a;
+}
+.fu-machine {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.fu-slots {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(var(--u) * 1.2);
+}
+.fx-win .fu-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 0.6);
+  min-width: 0;
+  height: max(104px, calc(var(--u) * 17));
+  padding: calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.4) solid #0a0f1b;
+  border-bottom: calc(var(--u) * 1) solid #5fd84a;
+  background: #1d1d30;
+}
+.fu-slot span {
+  font-size: max(11px, calc(var(--u) * 1.8));
+  line-height: 1.1;
+}
+.fu-slot b {
+  align-self: stretch;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--u) * 1);
+  background: linear-gradient(#7cf05a, #33b628);
+  font-size: calc(var(--u) * 7);
+  line-height: 1;
+  -webkit-text-stroke: calc(var(--u) * 0.4) #0b3a14;
+  paint-order: stroke fill;
+}
+.fu-slot img {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+.fu-pipes {
+  align-self: stretch;
+  height: calc(var(--u) * 4);
+}
+.fu-pipes svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #55587a;
+  stroke-width: 9;
+}
+.fu-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: max(130px, calc(var(--u) * 26));
+  height: max(112px, calc(var(--u) * 19));
+  padding: calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.4) solid #5fd84a;
+  background: #1d1d30;
+}
+.fu-out img {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+.fu-out img.shadow {
+  filter: brightness(0);
+}
+.fu-out span {
+  font-size: max(10px, calc(var(--u) * 1.6));
+  text-align: center;
+}
+.fu-out b {
+  font-size: calc(var(--u) * 7);
+  color: #55587a;
+}
+.fu-foot {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 1.2);
+}
+.fx-win .fu-go {
+  flex: 1;
+  max-width: calc(var(--u) * 44);
+  min-height: 48px;
+  border-radius: calc(var(--u) * 0.8);
+  border: calc(var(--u) * 0.4) solid #1d5a10;
+  background: linear-gradient(#d8ff2a, #4fd82a);
+  font-size: calc(var(--u) * 3.4);
+  -webkit-text-stroke: calc(var(--u) * 0.45) #0b1a3a;
+  paint-order: stroke fill;
+}
+.fx-win .fu-go.dim {
+  filter: saturate(0.75) brightness(0.9);
+}
+.fu-picker {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 1);
+  padding: calc(var(--u) * 1.2);
+  background: #121a2b;
+}
+.fu-pickhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(var(--u) * 2.4);
+}
+
+/* --- Narrow / portrait: one column ------------------------------------------------------ */
+@media (max-aspect-ratio: 1/1), (max-width: 640px) and (min-height: 461px) {
+  .fx-win .ms-title {
+    font-size: calc(var(--u) * 3.4);
+  }
+  .fx-upgrades.ms-win {
+    height: 92dvh;
+  }
+  .up-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+  }
+  .rb-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rb-top {
+    flex-direction: column;
+    text-align: center;
+  }
+  .rb-foot {
+    flex-direction: column;
+  }
+  .rb-foot .fx-btn {
+    flex: none;
+    align-self: stretch;
+    max-width: none;
+  }
+  .rb-name {
+    font-size: calc(var(--u) * 2.1);
+  }
+  .rb-tokens small {
+    margin-left: 0;
+    width: 100%;
+  }
+  .mc-badge {
+    min-width: 0;
+    font-size: calc(var(--u) * 1.5);
+  }
+  .mc-name {
+    font-size: calc(var(--u) * 2.5);
+  }
+}
+/* Short landscape phones: keep the content, drop the decoration. */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .fx-upgrades.ms-win,
+  .fx-rebirth.ms-win {
+    height: 96dvh;
+  }
+  .fx-win .ms-title {
+    font-size: calc(var(--u) * 3.4);
+  }
+  .up-icon {
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+  }
+  .up-desc,
+  .mc-head small {
+    display: none;
+  }
+  .up-card {
+    gap: calc(var(--u) * 0.4);
+    padding: calc(var(--u) * 0.8);
+    min-height: min-content;
+  }
+  .mc-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 1.4);
+  }
+  .fx-win .fu-slot {
+    height: 84px;
+  }
+  .fu-out {
+    height: 80px;
+  }
+  .fu-pipes {
+    height: calc(var(--u) * 2);
+  }
+}
+
+/* --- HUD additions: Rebirth, Crew / Pets, potion timers, Index pages ----------------------- */
+.fh .dockbar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 1.6 * var(--u));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(2 * var(--u));
+}
+.fh .dockbar .bag {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+}
+.fh .dockbar .bag:active {
+  transform: scale(0.94) !important;
+}
+.fh .dockbar .iconbtn:not(.bag) .ic {
+  width: calc(7.2 * var(--u));
+  height: calc(7.2 * var(--u));
+}
+.fh .side {
+  flex-wrap: wrap;
+  width: calc(20.6 * var(--u));
+  min-width: 100px;
+  row-gap: var(--u);
+}
+.fh .luck-boosts,
+.fh .potions {
+  min-width: max-content;
+}
+.fh .potions {
+  display: flex;
+  gap: calc(1.6 * var(--u));
+  margin-top: calc(2 * var(--u));
+}
+.fh .potions:empty {
+  display: none;
+}
+.fh .potions .boost .bx {
+  bottom: calc(1.4 * var(--u));
+}
+.fh .potions .boost .bt {
+  color: #9fe0ff;
+}
+.fh .index-tabs,
+.fh .index-page {
+  grid-column: 1 / -1;
+}
+.fh .index-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.8 * var(--u));
+}
+.fh .index-tab {
+  min-height: 36px;
+  padding: 0 calc(1.4 * var(--u));
+  border-radius: 99px;
+  border: 2px solid #14141c;
+  background: #3a4560;
+  font-size: calc(2 * var(--u));
+}
+.fh .index-tab.on {
+  background: var(--mc);
+}
+.fh .index-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(15 * var(--u)), 1fr));
+  gap: calc(1 * var(--u));
+}
+/* Touch: the joystick and the jump cluster own the bottom corners, so on portrait phones Crew,
+   Bag and Pets sit above them, and on short landscape ones between them. */
+@media (orientation: portrait) {
+  .fh.touch .dockbar {
+    gap: calc(0.8 * var(--u));
+    bottom: calc(var(--safe-b) + clamp(136px, 36vmin, 190px) + 20px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .fh.touch .dockbar {
+    left: auto;
+    right: calc(var(--safe-r) + clamp(136px, 36vmin, 182px) + 28px);
+    transform: none;
+    gap: calc(0.8 * var(--u));
+  }
+  .fh.touch .side {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: calc(1.4 * var(--u));
+  }
+}
+/* Index / Shop / Rebirth are two rows now: money and the buttons start higher, clear of Luck. */
+.fh .money {
+  top: max(calc(var(--res-left) + 2 * var(--u)), 40%);
+}
+.fh .side {
+  top: max(calc(var(--res-left) + 10 * var(--u)), calc(40% + 9 * var(--u)));
+}
+/* Portrait phones: a running potion adds a row under Luck, so the weather steps down. */
+@media (orientation: portrait) {
+  .fh.touch:has(.potions:not(:empty)) .weather {
+    top: calc(var(--res-left) + 27 * var(--u));
+  }
+}
+/* Short windows without touch controls: one row of buttons, higher, clear of Luck. */
+@media (max-height: 500px) {
+  .fh:not(.touch) .money {
+    top: max(calc(var(--res-left) + 2 * var(--u)), 28%);
+  }
+  .fh:not(.touch) .side {
+    top: max(calc(var(--res-left) + 10 * var(--u)), calc(28% + 9 * var(--u)));
+    width: auto;
+    flex-wrap: nowrap;
+  }
+}
+/* Portrait phones: Luck, the potion timers and the weather stack above the money pill. */
+@media (orientation: portrait) {
+  .fh.touch .money {
+    top: max(calc(var(--res-left) + 38 * var(--u)), 47%);
+  }
+  .fh.touch .side {
+    top: max(calc(var(--res-left) + 46 * var(--u)), calc(47% + 9 * var(--u)));
+  }
+}

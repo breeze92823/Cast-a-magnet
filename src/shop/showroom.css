@@ -1,0 +1,439 @@
+/* Egg Shop / Crew Shop overlay (showroom.js) on top of its 3D scene. */
+body.showroom .fh,
+body.showroom .touch-root,
+body.showroom .ms-prompt {
+  display: none !important;
+}
+.sr {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  font-family: 'Fredoka', 'Arial Black', system-ui, sans-serif;
+  font-weight: 700;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overflow: hidden;
+  --u: clamp(5.4px, 0.95vmin, 11px);
+  --res-left: 0px;
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+.sr[hidden],
+.sr [hidden] {
+  display: none !important;
+}
+.sr * {
+  box-sizing: border-box;
+}
+.sr button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sr button:active {
+  filter: brightness(0.9);
+}
+.sr i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sr-title,
+.sr-count,
+.sr-money span,
+.sr-col b,
+.sr-col span,
+.sr-btn,
+.sr-card,
+.sr-hint,
+.sr-toast {
+  -webkit-text-stroke: 0.18em #14141c;
+  paint-order: stroke fill;
+}
+
+/* --- Top ------------------------------------------------------------------------------- */
+.sr-title {
+  position: absolute;
+  left: calc(var(--safe-l) + 2 * var(--u));
+  top: max(calc(var(--res-left) + var(--u)), calc(var(--safe-t) + 2 * var(--u)));
+  font-size: calc(var(--u) * 4);
+  white-space: nowrap;
+}
+.sr-top {
+  position: absolute;
+  right: calc(var(--safe-r) + 1.6 * var(--u));
+  top: calc(var(--safe-t) + 1.6 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+}
+.sr-count,
+.sr-money {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.6);
+  min-height: calc(var(--u) * 5.4);
+  padding: 0 calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.35) solid #14141c;
+  background: #23252e;
+  font-size: calc(var(--u) * 2.5);
+  white-space: nowrap;
+}
+.sr-money {
+  background: linear-gradient(#b8f52a, #4fc81c);
+}
+.sr-money i {
+  width: calc(var(--u) * 3.6);
+  height: calc(var(--u) * 3.6);
+}
+.sr .sr-close {
+  width: max(44px, calc(var(--u) * 6));
+  height: max(44px, calc(var(--u) * 6));
+  border-radius: calc(var(--u) * 1.4);
+  background: linear-gradient(#ff5a5f, #d41f2e);
+  border: calc(var(--u) * 0.4) solid #14141c;
+  font-size: calc(var(--u) * 3.4);
+}
+
+/* --- Odds bubble -------------------------------------------------------------------------- */
+.sr-odds {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-t) + 15%);
+  transform: translateX(-50%);
+  width: min(94vw, calc(var(--u) * 58));
+  padding: calc(var(--u) * 1) calc(var(--u) * 1) calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 2);
+  background: #fff;
+  box-shadow: 0 calc(var(--u) * 0.4) 0 rgba(0, 0, 0, 0.15);
+  text-align: center;
+}
+.sr-odds::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: calc(var(--u) * 1.6) solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+.sr-cols {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: calc(var(--u) * 0.6);
+}
+.sr-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.sr-col b {
+  font-size: calc(var(--u) * 2.4);
+  color: var(--rc);
+}
+.sr-col img {
+  width: min(100%, calc(var(--u) * 9));
+  aspect-ratio: 1;
+}
+.sr-col img.shadow {
+  filter: brightness(0);
+  opacity: 0.92;
+}
+.sr-col span {
+  width: 100%;
+  padding: 0.15em 0;
+  border-radius: calc(var(--u) * 0.8);
+  background: linear-gradient(var(--rc), var(--rd));
+  border: 2px solid var(--rd);
+  font-size: max(8px, calc(var(--u) * 1.35));
+  overflow: hidden;
+}
+.sr-odds small {
+  display: block;
+  margin-top: calc(var(--u) * 0.6);
+  font-size: max(10px, calc(var(--u) * 1.5));
+  color: #55617a;
+}
+
+/* --- Browsing ------------------------------------------------------------------------------- */
+.sr .sr-arrow {
+  position: absolute;
+  top: 62%;
+  width: max(48px, calc(var(--u) * 8));
+  height: max(48px, calc(var(--u) * 8));
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: linear-gradient(#7fd0ff, #2f8fe8);
+  border: calc(var(--u) * 0.45) solid #14141c;
+  font-size: calc(var(--u) * 3);
+}
+.sr .sr-arrow.prev {
+  left: calc(var(--safe-l) + var(--u));
+}
+.sr .sr-arrow.next {
+  right: calc(var(--safe-r) + var(--u));
+}
+.sr-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-b) + max(52px, 8.6 * var(--u)) + 2 * var(--u));
+  display: flex;
+  justify-content: center;
+}
+.sr .sr-dot {
+  width: calc(var(--u) * 2.4);
+  height: max(24px, calc(var(--u) * 3));
+  max-width: 7.5vw;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.sr-dot::before {
+  content: '';
+  width: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 1.5);
+  border-radius: 50%;
+  background: #39435c;
+  border: 2px solid #14141c;
+}
+.sr-dot.on::before {
+  width: calc(var(--u) * 2.1);
+  height: calc(var(--u) * 2.1);
+  background: #ffe98a;
+}
+
+/* --- Bottom buttons ---------------------------------------------------------------------------- */
+.sr-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + var(--u));
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1.25fr 1fr;
+  gap: calc(var(--u) * 1.4);
+  width: min(calc(100vw - 2 * var(--u)), calc(var(--u) * 94));
+}
+.sr .sr-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: max(52px, calc(var(--u) * 8.6));
+  padding: 2px;
+  border-radius: calc(var(--u) * 1);
+  border: calc(var(--u) * 0.4) solid #14141c;
+  line-height: 1.05;
+}
+.sr-btn b {
+  font-size: max(13px, calc(var(--u) * 2.9));
+}
+.sr-btn small {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: max(11px, calc(var(--u) * 2.1));
+  white-space: nowrap;
+}
+.sr-btn small i {
+  width: 1.3em;
+  height: 1.3em;
+}
+.sr-btn small.poor {
+  color: #ff7a8c;
+}
+.sr .sr-btn.sell {
+  background: linear-gradient(#a8aec0, #5a6078);
+}
+.sr .sr-btn.sell.on {
+  background: linear-gradient(#ffc04a, #e87a10);
+}
+.sr-btn.sell b {
+  font-size: max(11px, calc(var(--u) * 2.1));
+}
+.sr .sr-btn.x3 {
+  background: linear-gradient(#8fd81a, #3f9a10);
+}
+.sr .sr-btn.x1 {
+  background: linear-gradient(#d8ff2a, #55d81c);
+}
+.sr .sr-btn.auto {
+  background: linear-gradient(#ff9ac0, #e8508a);
+}
+.sr .sr-btn.auto.on {
+  background: linear-gradient(#ff6a70, #cc2232);
+}
+.sr .sr-btn.shake {
+  animation: sr-shake 0.35s;
+}
+@keyframes sr-shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+/* While opening, only the result is on screen. */
+.sr.opening .sr-odds,
+.sr.opening .sr-arrow,
+.sr.opening .sr-dots {
+  visibility: hidden;
+}
+.sr-reveal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-b) + max(52px, 8.6 * var(--u)) + 2.4 * var(--u));
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--u);
+  pointer-events: none;
+}
+.sr-reveal.on {
+  display: flex;
+}
+.sr-cards {
+  display: flex;
+  justify-content: center;
+  gap: var(--u);
+  max-width: 96vw;
+}
+.sr-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--u) * 24);
+  max-width: 31vw;
+  padding: var(--u) calc(var(--u) * 0.6);
+  border-radius: calc(var(--u) * 1.4);
+  border: calc(var(--u) * 0.45) solid var(--rc);
+  background: linear-gradient(var(--rd), #121a2b);
+  text-align: center;
+  animation: sr-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.sr-card.v1 {
+  box-shadow: 0 0 calc(var(--u) * 2) #ffd83a;
+}
+.sr-card.v2 {
+  box-shadow: 0 0 calc(var(--u) * 3) #ff6ae8;
+}
+@keyframes sr-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+.sr-card b {
+  font-size: max(12px, calc(var(--u) * 2.3));
+  line-height: 1.1;
+}
+.sr-card span {
+  font-size: max(10px, calc(var(--u) * 1.6));
+  color: var(--rc);
+}
+.sr-card small {
+  font-size: max(11px, calc(var(--u) * 1.8));
+  color: #8dff6a;
+}
+.sr-card em {
+  position: absolute;
+  top: calc(var(--u) * -1.6);
+  right: calc(var(--u) * -0.4);
+  font-style: normal;
+  font-size: calc(var(--u) * 2);
+  color: #ffe066;
+  transform: rotate(10deg);
+}
+.sr-hint {
+  font-size: calc(var(--u) * 1.8);
+}
+.sr-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.sr-flash.on {
+  animation: sr-flash 0.45s ease-out;
+}
+@keyframes sr-flash {
+  from {
+    opacity: 0.85;
+  }
+}
+.sr-toast {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  font-size: calc(var(--u) * 3);
+  color: #ffd1d6;
+  white-space: nowrap;
+}
+.sr-toast.on {
+  animation: sr-toast 1.8s;
+}
+@keyframes sr-toast {
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+
+/* Portrait phones: the wallet takes the top-right, the title moves under Boxity's toolbar. */
+@media (max-aspect-ratio: 1/1) {
+  .sr-title {
+    top: calc(max(var(--res-left), var(--safe-t) + 52px) + 2 * var(--u));
+    left: 0;
+    right: 0;
+    text-align: center;
+  }
+  .sr-odds {
+    top: calc(max(var(--res-left), var(--safe-t) + 52px) + 9 * var(--u));
+  }
+  .sr-bar {
+    gap: var(--u);
+  }
+}
+/* Short landscape phones: a tighter bubble beside the title. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sr-odds {
+    top: calc(var(--safe-t) + 56px);
+    width: min(60vw, calc(var(--u) * 52));
+    padding: calc(var(--u) * 0.5);
+  }
+  .sr-col img {
+    width: min(100%, 38px);
+  }
+  .sr-odds small {
+    margin-top: 0;
+    font-size: 9px;
+  }
+  .sr-dots {
+    bottom: calc(var(--safe-b) + 56px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .sr-title {
+    top: calc(var(--safe-t) + 60px);
+    font-size: calc(var(--u) * 3.4);
+  }
+}

@@ -106,6 +106,11 @@ export function addFixedBoxFor(mesh, opts) {
   return addFixed(RAPIER.ColliderDesc.cuboid((p.width * s.x) / 2, (p.height * s.y) / 2, (p.depth * s.z) / 2), mesh.position, mesh.quaternion, opts)
 }
 
+// Removes a collider made by addFixed (static geometry that gets rebuilt, e.g. dock floors).
+export function removeFixed(collider) {
+  if (world && collider) world.removeCollider(collider, false)
+}
+
 export function removeBody(body) {
   world.removeRigidBody(body)
 }

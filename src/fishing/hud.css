@@ -1,0 +1,1230 @@
+/* Fishing HUD (hud.js). Everything sized with vmin/clamp so it reads the same on phones. */
+.fh {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: 'Fredoka', 'Arial Black', system-ui, sans-serif;
+  font-weight: 700;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  --u: clamp(5.4px, 0.95vmin, 11px); /* one HUD unit */
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --res-top: 0px; /* pushed down under a full-width Boxity toolbar (phones) */
+  --res-left: 0px; /* height of the Boxity toolbar + chat in the top-left */
+}
+.fh * {
+  box-sizing: border-box;
+}
+.fh svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fh button {
+  font-family: inherit;
+  font-weight: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fh button:active {
+  transform: scale(0.94);
+}
+.fh .hide {
+  display: none !important;
+}
+
+/* Outlined text: dark stroke behind the fill. */
+.o {
+  -webkit-text-stroke: var(--sw, 0.17em) var(--sc, #14141c);
+  paint-order: stroke fill;
+  letter-spacing: 0.01em;
+}
+/* Gradient text: the stroke lives on a copy behind it. */
+.g {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.g::before {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: var(--sc, #14141c);
+  -webkit-text-stroke: var(--sw, 0.17em) var(--sc, #14141c);
+  background: none;
+}
+.g-yellow {
+  --grad: linear-gradient(180deg, #ffe066 0%, #ffbf1f 55%, #ff9a1a 100%);
+}
+.g-green {
+  --grad: linear-gradient(180deg, #c9ff7a 0%, #6de04a 60%, #39b83a 100%);
+}
+.g-red {
+  --grad: linear-gradient(180deg, #ff9aa5 0%, #ff4f62 60%, #e02a44 100%);
+}
+.g-blue {
+  --grad: linear-gradient(180deg, #bfe6ff 0%, #61b4ff 60%, #2f7ff0 100%);
+}
+
+/* Which parts show in which phase. */
+.fh .lobby,
+.fh .charge,
+.fh .dive,
+.fh .vs,
+.fh .reel,
+.fh .card-wrap,
+.fh .castbtn {
+  display: none;
+}
+.fh[data-phase='free'] .lobby,
+.fh[data-phase='ready'] .lobby {
+  display: block;
+}
+.fh[data-phase='free'] .coh,
+.fh[data-phase='ready'] .coh,
+.fh[data-phase='charging'] .coh,
+.fh[data-phase='reveal'] .coh {
+  display: flex;
+}
+.fh[data-phase='charging'] .charge {
+  display: flex;
+}
+.fh[data-phase='diving'] .dive {
+  display: block;
+}
+.fh[data-phase='hooked'] .vs,
+.fh[data-phase='reeling'] .vs {
+  display: flex;
+}
+.fh[data-phase='reeling'] .reel {
+  display: flex;
+}
+.fh[data-phase='reveal'] .card-wrap {
+  display: flex;
+}
+.fh.touch[data-phase='ready'] .castbtn,
+.fh.touch[data-phase='charging'] .castbtn {
+  display: flex;
+}
+
+/* --- Top bar: BASE / SELL / Skip tutorial ---------------------------------------- */
+.topbar {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 1.6 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+}
+.bigbtn {
+  position: relative;
+  width: calc(25 * var(--u));
+  height: calc(6.6 * var(--u));
+  border-radius: calc(1.4 * var(--u));
+  border: calc(0.5 * var(--u)) solid #14141c !important;
+  font-size: calc(4.2 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 calc(-0.7 * var(--u)) 0 rgba(0, 0, 0, 0.22), 0 calc(0.4 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.bigbtn::after {
+  /* the studded plastic look */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.28) 0 calc(0.45 * var(--u)), transparent calc(0.55 * var(--u)));
+  background-size: calc(2.2 * var(--u)) calc(2.2 * var(--u));
+  opacity: 0.55;
+  pointer-events: none;
+}
+.bigbtn span {
+  position: relative;
+  z-index: 1;
+}
+.bigbtn.base {
+  background: linear-gradient(180deg, #6fe54a, #3fbf2c);
+}
+.bigbtn.sell {
+  background: linear-gradient(180deg, #ff9a2e, #f26a12);
+}
+.skip {
+  position: relative;
+  white-space: nowrap;
+  height: calc(3.6 * var(--u));
+  padding: 0 calc(1.6 * var(--u)) !important;
+  border-radius: 99px;
+  background: rgba(40, 46, 60, 0.75) !important;
+  font-size: calc(1.7 * var(--u));
+  font-weight: 600;
+  color: #e9eef6 !important;
+}
+
+/* --- Tutorial line + catch of the hour --------------------------------------------- */
+.tip {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 10.2 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: calc(3.6 * var(--u));
+  --sw: 0.16em;
+  animation: tipPulse 1.6s ease-in-out infinite;
+}
+.fh[data-phase='diving'] .tip,
+.fh[data-phase='reeling'] .tip {
+  top: auto;
+  bottom: calc(var(--safe-b) + 18 * var(--u));
+}
+.fh[data-phase='reveal'] .tip,
+.fh[data-phase='hooked'] .tip,
+.fh[data-phase='casting'] .tip {
+  display: none;
+}
+@keyframes tipPulse {
+  50% {
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+.coh {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 15.5 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  display: none;
+  white-space: nowrap;
+}
+.fh[data-phase='charging'] .coh,
+.fh[data-phase='reveal'] .coh {
+  top: calc(var(--safe-t) + var(--res-top) + 8.5 * var(--u));
+}
+.fh.tut-off[data-phase='free'] .coh,
+.fh.tut-off[data-phase='ready'] .coh {
+  top: calc(var(--safe-t) + var(--res-top) + 10.2 * var(--u));
+}
+.coh-title {
+  font-size: calc(3.5 * var(--u));
+  display: flex;
+  gap: calc(1 * var(--u));
+  align-items: baseline;
+}
+.coh-time {
+  font-size: calc(3.3 * var(--u));
+}
+.coh-sub {
+  font-size: calc(2.6 * var(--u));
+  margin-top: calc(0.2 * var(--u));
+  display: flex;
+  gap: calc(0.9 * var(--u));
+}
+.coh-sub .odds {
+  color: #ffd23a;
+}
+
+/* --- Money pill --------------------------------------------------------------------- */
+.money {
+  position: absolute;
+  left: calc(var(--safe-l) + 2.4 * var(--u));
+  top: max(calc(var(--res-left) + 2 * var(--u)), 58%);
+  display: flex;
+  align-items: center;
+  transition: transform 0.15s;
+}
+.money.bump {
+  animation: bump 0.35s ease-out;
+}
+@keyframes bump {
+  40% {
+    transform: scale(1.18);
+  }
+}
+.money-icon {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.25));
+}
+.money-pill {
+  margin-left: calc(-2.2 * var(--u));
+  min-width: calc(10.5 * var(--u));
+  height: calc(6.4 * var(--u));
+  padding: 0 calc(2 * var(--u)) 0 calc(3 * var(--u));
+  display: flex;
+  align-items: center;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #6fe554, #2fb43f);
+  border: calc(0.45 * var(--u)) solid #14141c;
+  font-size: calc(4.4 * var(--u));
+  box-shadow: inset 0 calc(-0.6 * var(--u)) 0 rgba(0, 0, 0, 0.2);
+}
+
+/* --- Left buttons: Index / Shop ----------------------------------------------------- */
+.side {
+  position: absolute;
+  left: calc(var(--safe-l) + 2.4 * var(--u));
+  top: max(calc(var(--res-left) + 10 * var(--u)), calc(58% + 9 * var(--u)));
+  display: flex;
+  gap: calc(2.6 * var(--u));
+}
+.iconbtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(9 * var(--u));
+  min-height: 44px;
+}
+.iconbtn .ic {
+  width: calc(8.6 * var(--u));
+  height: calc(8.6 * var(--u));
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.25));
+}
+.iconbtn .lb {
+  font-size: calc(2.4 * var(--u));
+  margin-top: calc(-0.8 * var(--u));
+}
+.iconbtn .badge {
+  position: absolute;
+  margin-left: calc(6 * var(--u));
+  min-width: calc(2.8 * var(--u));
+  height: calc(2.8 * var(--u));
+  border-radius: 99px;
+  background: #e8343f;
+  border: 2px solid #14141c;
+  font-size: calc(1.7 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+/* --- Luck panel (bottom-left) --------------------------------------------------------- */
+.luck {
+  position: absolute;
+  left: calc(var(--safe-l) + 2.2 * var(--u));
+  bottom: calc(var(--safe-b) + 2.2 * var(--u));
+  width: calc(15 * var(--u));
+}
+.luck-main {
+  display: flex;
+  align-items: center;
+}
+.luck-main .ic {
+  width: calc(7.4 * var(--u));
+  height: calc(7.4 * var(--u));
+}
+.luck-txt {
+  display: flex;
+  flex-direction: column;
+  margin-left: calc(0.6 * var(--u));
+  line-height: 1;
+}
+.luck-lb {
+  font-size: calc(1.9 * var(--u));
+}
+.luck-val {
+  font-size: calc(5 * var(--u));
+}
+.luck-line {
+  height: calc(0.5 * var(--u));
+  margin: calc(0.9 * var(--u)) 0;
+  border-radius: 99px;
+  background: #f4f7fb;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+.luck-boosts {
+  display: flex;
+  gap: calc(1.6 * var(--u));
+}
+.boost {
+  position: relative;
+  width: calc(4.8 * var(--u));
+  height: calc(4.8 * var(--u));
+}
+.boost span {
+  position: absolute;
+  bottom: calc(-1.2 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(1.9 * var(--u));
+}
+
+/* --- Bag (bottom centre) ------------------------------------------------------------- */
+.bag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 1.6 * var(--u));
+  transform: translateX(-50%);
+}
+.bag:active {
+  transform: translateX(-50%) scale(0.94) !important;
+}
+.bag .ic {
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+}
+
+/* --- Weather (bottom-right) ------------------------------------------------------------ */
+.weather {
+  position: absolute;
+  right: calc(var(--safe-r) + 2 * var(--u));
+  bottom: calc(var(--safe-b) + 2.4 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+}
+.weather-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+}
+.weather-name {
+  font-size: calc(3.6 * var(--u));
+}
+.weather-time {
+  font-size: calc(2.1 * var(--u));
+}
+.weather-buff {
+  font-size: calc(1.7 * var(--u));
+  color: #bfe6ff;
+}
+.weather .ic {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  animation: drift 4s ease-in-out infinite;
+}
+@keyframes drift {
+  50% {
+    transform: translateX(calc(0.8 * var(--u)));
+  }
+}
+
+/* --- Charge meter ---------------------------------------------------------------------- */
+.charge {
+  position: absolute;
+  left: 58.4%;
+  top: 33%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+}
+.charge-val {
+  font-size: calc(5.6 * var(--u));
+  line-height: 1;
+  margin-bottom: calc(1.4 * var(--u));
+  --sw: 0.15em;
+  transition: color 0.1s;
+}
+.charge-bar {
+  position: relative;
+  width: calc(8.4 * var(--u));
+  height: calc(31 * var(--u));
+  border-radius: calc(2.2 * var(--u));
+  background: rgba(34, 46, 62, 0.88);
+  border: calc(0.5 * var(--u)) solid #1a222f;
+  overflow: hidden;
+}
+.charge-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(1.6 * var(--u));
+  background: #f29a1a;
+  z-index: 2;
+}
+.charge-fill {
+  position: absolute;
+  left: calc(0.4 * var(--u));
+  right: calc(0.4 * var(--u));
+  bottom: calc(0.4 * var(--u));
+  height: 0%;
+  border-radius: calc(1.4 * var(--u));
+  background: var(--fill, #6fd23a);
+  box-shadow: inset 0 calc(0.8 * var(--u)) 0 rgba(255, 255, 255, 0.35);
+}
+.charge-seg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(0.45 * var(--u));
+  background: #1a222f;
+  z-index: 1;
+}
+.charge-hint {
+  margin-top: calc(1.2 * var(--u));
+  font-size: calc(2.2 * var(--u));
+  white-space: nowrap;
+}
+
+/* --- Dive ------------------------------------------------------------------------------- */
+.depth {
+  position: absolute;
+  left: calc(var(--safe-l) + 2.6 * var(--u));
+  top: max(calc(var(--res-left) + 2 * var(--u)), 12%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.depth-bar {
+  position: relative;
+  width: calc(4.2 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: 99px;
+  background: #121b2a;
+  border: calc(0.4 * var(--u)) solid #0a0f18;
+  overflow: hidden;
+}
+.depth-fill {
+  position: absolute;
+  left: calc(0.3 * var(--u));
+  right: calc(0.3 * var(--u));
+  top: calc(0.3 * var(--u));
+  height: 0%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #8fd0ff, #3b8ef0 70%, #2a63c8);
+}
+.depth-m {
+  font-size: calc(3.6 * var(--u));
+  margin-top: calc(0.8 * var(--u));
+  line-height: 1;
+}
+.depth-max {
+  font-size: calc(2 * var(--u));
+}
+.diveluck {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 9 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.diveluck-lb {
+  display: flex;
+  align-items: center;
+  gap: calc(0.4 * var(--u));
+  font-size: calc(2.4 * var(--u));
+}
+.diveluck-lb .ic {
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+}
+.diveluck-val {
+  font-size: calc(6.6 * var(--u));
+  margin-top: calc(0.6 * var(--u));
+  --sw: 0.14em;
+}
+.diveluck-val.kick {
+  animation: kick 0.3s ease-out;
+}
+@keyframes kick {
+  35% {
+    transform: scale(1.25);
+  }
+}
+
+/* Gate pops: big +0.37 / -0.17 numbers that fly up and fade. */
+.pops {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pop {
+  position: absolute;
+  bottom: 6%;
+  font-size: min(calc(17 * var(--u)), 15vw);
+  line-height: 1;
+  --sw: 0.12em;
+  white-space: nowrap;
+  animation: popfly 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  opacity: 0.92;
+}
+.pop.good {
+  color: #1fae5a;
+  --sc: #0b5f2e;
+}
+.pop.bad {
+  color: #b51e34;
+  --sc: #5a0b16;
+}
+@keyframes popfly {
+  0% {
+    transform: translateX(-50%) scale(0.3);
+    opacity: 0;
+  }
+  15% {
+    transform: translateX(-50%) scale(1.12);
+    opacity: 0.95;
+  }
+  30% {
+    transform: translateX(-50%) scale(1);
+  }
+  100% {
+    transform: translate(-50%, -40%) scale(0.92);
+    opacity: 0;
+  }
+}
+
+/* --- Weight vs magnet + status ---------------------------------------------------------- */
+.vs {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 10.5 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+}
+.vs-row {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+}
+.vs-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.vs-lb {
+  font-size: calc(1.9 * var(--u));
+  margin-bottom: calc(0.2 * var(--u));
+}
+.vs-val {
+  display: flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+  font-size: calc(4 * var(--u));
+}
+.vs-val .ic {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+}
+.vs-x {
+  font-size: calc(2.2 * var(--u));
+  margin-top: calc(2.4 * var(--u));
+}
+.vs-status {
+  margin-top: calc(1.4 * var(--u));
+  font-size: calc(3.4 * var(--u));
+}
+.vs-status.hooked {
+  font-size: calc(6 * var(--u));
+  margin-top: calc(0.4 * var(--u));
+  animation: hookIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes hookIn {
+  0% {
+    transform: scale(0.2);
+  }
+}
+
+/* --- Reel bar ---------------------------------------------------------------------------- */
+.reel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 9 * var(--u));
+  transform: translateX(-50%);
+  width: min(86vw, calc(84 * var(--u)));
+  flex-direction: column;
+  align-items: stretch;
+}
+.reel-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(2.5 * var(--u));
+  padding: 0 calc(1.8 * var(--u));
+  margin-bottom: calc(0.3 * var(--u));
+}
+.reel-bar {
+  position: relative;
+  height: calc(8 * var(--u));
+  border-radius: 99px;
+  border: calc(0.55 * var(--u)) solid #14141c;
+  background: linear-gradient(90deg, #5cb92a 0%, #9cb72a 28%, #dca22e 52%, #e67c3e 74%, #e0475a 100%);
+  box-shadow: inset 0 calc(0.8 * var(--u)) 0 rgba(255, 255, 255, 0.25), 0 calc(0.5 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+}
+.reel-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(11.4 * var(--u));
+  height: calc(11.4 * var(--u));
+  margin: calc(-5.7 * var(--u)) 0 0 calc(-5.7 * var(--u));
+  border-radius: 50%;
+  background: #fff;
+  border: calc(0.55 * var(--u)) solid #14141c;
+  padding: calc(1.6 * var(--u));
+  box-shadow: 0 calc(0.4 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+}
+.reel-knob.tap {
+  animation: knobTap 0.14s ease-out;
+}
+@keyframes knobTap {
+  50% {
+    transform: scale(1.14) rotate(-8deg);
+  }
+}
+.reel-knob.danger {
+  box-shadow: 0 0 0 calc(0.6 * var(--u)) rgba(255, 60, 80, 0.7);
+}
+.reel-hint {
+  text-align: center;
+  margin-top: calc(1.4 * var(--u));
+  font-size: calc(3.2 * var(--u));
+}
+.reel-hint.g-green {
+  animation: tipPulse2 0.5s ease-in-out infinite;
+}
+@keyframes tipPulse2 {
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* --- Reveal card --------------------------------------------------------------------------- */
+.card-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 13%);
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+}
+.card {
+  --rc: #7dea5c;
+  --rd: #1f7a2c;
+  position: relative;
+  width: min(92vw, calc(72 * var(--u)));
+  padding: calc(2.6 * var(--u)) calc(2 * var(--u)) calc(2.6 * var(--u));
+  border-radius: calc(3.2 * var(--u));
+  border: calc(0.7 * var(--u)) solid var(--rc);
+  outline: calc(0.5 * var(--u)) solid rgba(0, 0, 0, 0.35);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.05) 0 calc(0.55 * var(--u)), transparent calc(0.65 * var(--u))) 0 0 / calc(3.2 * var(--u)) calc(3.2 * var(--u)),
+    linear-gradient(180deg, #141a26 0%, #161d2a 44%, color-mix(in srgb, var(--rd) 70%, #141a26) 68%, var(--rd) 100%);
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--rc) 60%, transparent), inset 0 0 calc(2 * var(--u)) rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: cardIn 0.5s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes cardIn {
+  0% {
+    transform: translateY(40%) scale(0.6);
+    opacity: 0;
+  }
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  font-size: calc(3.5 * var(--u));
+}
+.card-head .ic {
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+  animation: spinStar 2.4s linear infinite;
+}
+@keyframes spinStar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.card-name {
+  margin-top: calc(1.4 * var(--u));
+  font-size: calc(5.8 * var(--u));
+  line-height: 1.05;
+  color: var(--rc);
+  text-align: center;
+  --sw: 0.12em;
+  --sc: #0d1118;
+}
+.card-pill {
+  margin-top: calc(1.6 * var(--u));
+  padding: calc(0.4 * var(--u)) calc(2 * var(--u));
+  border-radius: 99px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 85%, #fff), var(--rc));
+  border: calc(0.4 * var(--u)) solid #14141c;
+  font-size: calc(2.8 * var(--u));
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s, transform 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.card-pill.on {
+  opacity: 1;
+  transform: scale(1);
+}
+.card-pill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  left: -40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shine 1.6s ease-in-out infinite 0.4s;
+}
+@keyframes shine {
+  60%,
+  100% {
+    left: 120%;
+  }
+}
+.card-stats {
+  margin-top: calc(1.4 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(1.6 * var(--u));
+  font-size: calc(3.2 * var(--u));
+}
+.card-stats .kg {
+  color: #8fd0ff;
+}
+.card-stats .usd {
+  color: #7dea5c;
+}
+.card-stats .dot {
+  font-size: calc(2 * var(--u));
+}
+.card-foot {
+  margin-top: calc(1.2 * var(--u));
+  font-size: calc(2.3 * var(--u));
+  color: #ffd23a;
+}
+
+/* --- Big status text (LOST!, SOLD!) ---------------------------------------------------------- */
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-size: calc(9 * var(--u));
+  white-space: nowrap;
+  animation: bannerIn 1.6s ease-out forwards;
+}
+@keyframes bannerIn {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -60%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* --- Flash (scene cuts) ------------------------------------------------------------------------ */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #d8f2ff;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.flash.on {
+  opacity: 1;
+  transition: opacity 0.12s;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(6, 26, 64, 0.65) 100%);
+}
+.fh[data-phase='diving'] .vignette {
+  opacity: 1;
+}
+.fh.danger .vignette {
+  opacity: 1;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(120, 10, 30, 0.55) 100%);
+}
+
+/* --- Toast -------------------------------------------------------------------------------------- */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  padding: calc(1.2 * var(--u)) calc(2.6 * var(--u));
+  border-radius: calc(1.6 * var(--u));
+  background: rgba(20, 26, 38, 0.85);
+  border: 3px solid #14141c;
+  font-size: calc(2.8 * var(--u));
+  white-space: nowrap;
+  animation: toast 2.2s ease forwards;
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 20%);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* --- Touch: hold-to-cast button ----------------------------------------------------------------- */
+.castbtn {
+  position: absolute;
+  right: calc(var(--safe-r) + 4 * var(--u));
+  bottom: calc(var(--safe-b) + 24%);
+  width: clamp(88px, 15 * var(--u), 140px);
+  height: clamp(88px, 15 * var(--u), 140px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffffff, #dfe8f5) !important;
+  border: calc(0.6 * var(--u)) solid #14141c !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 calc(0.6 * var(--u)) 0 rgba(0, 0, 0, 0.3);
+  touch-action: none !important;
+}
+.castbtn .ic {
+  width: 48%;
+  height: 48%;
+}
+.castbtn span {
+  font-size: clamp(13px, 2.4 * var(--u), 20px);
+  color: #fff;
+}
+.castbtn.held {
+  transform: scale(0.92);
+  background: radial-gradient(circle at 50% 35%, #fff6c8, #ffd23a) !important;
+}
+.reeltap {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: none;
+  touch-action: none;
+}
+.fh[data-phase='reeling'] .reeltap,
+.fh[data-phase='reveal'] .reeltap {
+  display: block;
+}
+
+/* --- Panels: Bag / Index -------------------------------------------------------------------------- */
+.panel-back {
+  position: absolute;
+  inset: 0;
+  z-index: 5; /* over the money pill */
+  background: rgba(6, 14, 30, 0.45);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.panel {
+  width: min(94vw, calc(96 * var(--u)));
+  max-height: min(86dvh, calc(80 * var(--u)));
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(2.6 * var(--u));
+  border: calc(0.6 * var(--u)) solid #14141c;
+  background: linear-gradient(180deg, #2b3a55, #1b2538);
+  box-shadow: 0 calc(1 * var(--u)) 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  animation: cardIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(1.6 * var(--u)) calc(2.2 * var(--u));
+  background: linear-gradient(180deg, #3d8bf0, #2a63c8);
+  border-bottom: calc(0.5 * var(--u)) solid #14141c;
+  font-size: calc(4 * var(--u));
+}
+.panel-close {
+  width: max(44px, calc(5.6 * var(--u)));
+  height: max(44px, calc(5.6 * var(--u)));
+  border-radius: calc(1.2 * var(--u));
+  background: #e8343f !important;
+  border: calc(0.4 * var(--u)) solid #14141c !important;
+  font-size: calc(3 * var(--u));
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-y: auto;
+  padding: calc(1.6 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(104px, calc(15 * var(--u))), 1fr));
+  gap: calc(1.2 * var(--u));
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(1.6 * var(--u));
+  padding: calc(1.4 * var(--u)) calc(2.2 * var(--u));
+  border-top: calc(0.4 * var(--u)) solid #14141c;
+  font-size: calc(2.8 * var(--u));
+}
+.panel-foot .bigbtn {
+  width: auto;
+  padding: 0 calc(3 * var(--u)) !important;
+  height: max(44px, calc(6 * var(--u)));
+  font-size: calc(3 * var(--u));
+}
+.slot {
+  position: relative;
+  border-radius: calc(1.6 * var(--u));
+  border: calc(0.4 * var(--u)) solid var(--rc, #55616d);
+  background: linear-gradient(180deg, #1a2232, color-mix(in srgb, var(--rd, #2a3344) 80%, #1a2232));
+  padding: calc(1 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-height: calc(17 * var(--u));
+}
+.slot img {
+  width: 80%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.slot .nm {
+  font-size: calc(1.9 * var(--u));
+  color: var(--rc, #fff);
+  line-height: 1.1;
+}
+.slot .st {
+  font-size: calc(1.6 * var(--u));
+  color: #cfe2ff;
+  margin-top: 2px;
+}
+.slot.unknown {
+  filter: grayscale(1) brightness(0.55);
+}
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: calc(5 * var(--u));
+  font-size: calc(2.8 * var(--u));
+  color: #cfe2ff;
+}
+
+/* Small screens: the lobby buttons shrink a little. */
+@media (max-width: 520px) {
+  .fh {
+    --u: clamp(4.6px, 1.25vmin, 8px);
+  }
+  .tip {
+    font-size: calc(3 * var(--u));
+    white-space: normal;
+    width: 92vw;
+    text-align: center;
+  }
+}
+
+/* While fishing, the jump / run / camera buttons step aside (the joystick still steers). */
+.fishing .touch-cluster,
+.fishing .touch-top {
+  display: none;
+}
+
+/* Under the ice the depth meter owns the left column; the money pill drops to the bottom-left. */
+.fh[data-phase='diving'] .money {
+  top: auto;
+  bottom: calc(var(--safe-b) + 2.4 * var(--u));
+}
+
+/* Touch: the joystick owns the bottom-left and the jump/run cluster the bottom-right,
+   so the Luck panel and the weather move out of their way. */
+@media (orientation: portrait) {
+  .fh.touch .luck {
+    bottom: auto;
+    top: calc(var(--res-left) + 2 * var(--u));
+  }
+  .fh.touch .weather {
+    right: auto;
+    bottom: auto;
+    left: calc(var(--safe-l) + 2.2 * var(--u));
+    top: calc(var(--res-left) + 17 * var(--u));
+    flex-direction: row-reverse;
+  }
+  .fh.touch .weather-txt {
+    align-items: flex-start;
+  }
+}
+@media (orientation: landscape) {
+  .fh.touch .weather {
+    bottom: auto;
+    top: calc(var(--safe-t) + 64px);
+  }
+  .fh.touch .luck {
+    left: auto;
+    right: calc(var(--safe-r) + 2 * var(--u));
+    bottom: auto;
+    top: calc(var(--safe-t) + 64px + 11 * var(--u));
+  }
+}
+
+/* Touch: BASE / SELL are full 44px targets, and the lines under them move down to match. */
+.fh.touch .topbar .bigbtn {
+  height: max(44px, calc(6.6 * var(--u)));
+}
+.fh.touch .skip::after {
+  content: '';
+  position: absolute;
+  inset: -14px -4px;
+}
+.fh.touch:not([data-phase='diving']):not([data-phase='reeling']) .tip {
+  top: calc(var(--safe-t) + var(--res-top) + 1.6 * var(--u) + 50px);
+}
+.fh.touch[data-phase='free'] .coh,
+.fh.touch[data-phase='ready'] .coh {
+  top: calc(var(--safe-t) + var(--res-top) + 6.6 * var(--u) + 50px);
+}
+.fh.touch.tut-off[data-phase='free'] .coh,
+.fh.touch.tut-off[data-phase='ready'] .coh {
+  top: calc(var(--safe-t) + var(--res-top) + 1.6 * var(--u) + 50px);
+}
+
+/* Short landscape phones: the chat holds the top-left and the joystick the bottom-left, so the
+   money and Index / Shop sit beside the joystick; weather and Luck drop below the tutorial line. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fh.touch .side,
+  .fh.touch[data-phase='free'] .money,
+  .fh.touch[data-phase='ready'] .money,
+  .fh.touch[data-phase='diving'] .money {
+    left: calc(var(--safe-l) + clamp(104px, 28vmin, 150px) + 40px);
+  }
+  .fh.touch .side {
+    top: auto;
+    bottom: calc(var(--safe-b) + 2 * var(--u));
+  }
+  .fh.touch[data-phase='free'] .money,
+  .fh.touch[data-phase='ready'] .money {
+    top: auto;
+    bottom: calc(var(--safe-b) + 13 * var(--u));
+  }
+  .fh.touch .weather {
+    top: calc(var(--safe-t) + 64px + 6 * var(--u));
+  }
+  .fh.touch .luck {
+    top: calc(var(--safe-t) + 64px + 17 * var(--u));
+    right: calc(var(--safe-r) + 100px); /* left of the CAM button */
+  }
+}
+
+/* Narrow screens: "0.70 KG" never wraps in Weight vs Magnet. */
+.vs-val {
+  white-space: nowrap;
+}
+/* Short landscape phones: the reel bar needs the money pill's spot. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fh.touch[data-phase='reeling'] .money {
+    display: none;
+  }
+}
+
+/* --- Top-right: Playtime Gifts / Bounties + Daily Login (src/ui/) -------------------------- */
+.fh .rewardsbar {
+  position: absolute;
+  top: calc(var(--safe-t) + var(--res-top) + 1.4 * var(--u));
+  right: calc(var(--safe-r) + 2 * var(--u));
+  display: flex;
+  gap: calc(1.6 * var(--u));
+}
+.fh .rewardsbar .iconbtn {
+  position: relative;
+}
+.fh .rewardsbar .badge {
+  top: calc(-0.4 * var(--u));
+  right: calc(-0.6 * var(--u));
+  margin-left: 0;
+}
+.fh .rewardsbar .iconbtn.ready .ic {
+  animation: rwWiggle 2.2s ease-in-out infinite;
+}
+@keyframes rwWiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  84% {
+    transform: rotate(10deg) scale(1.08);
+  }
+  92% {
+    transform: rotate(-5deg);
+  }
+}
+/* Touch: the camera / day / respawn buttons own the top-right corner, so these sit under them. */
+.fh.touch .rewardsbar {
+  top: calc(var(--safe-t) + 66px);
+}
+/* Portrait phones: BASE / SELL fill the top row, so Gifts / Daily stack on the right edge under
+   Catch of the Hour (the right side is free down to the dock bar). */
+@media (orientation: portrait) {
+  .fh.touch .rewardsbar {
+    top: calc(var(--safe-t) + var(--res-top) + 176px);
+    flex-direction: column;
+  }
+}
+/* Short landscape phones: weather and Luck own the right edge, so Gifts / Daily sit in the top row
+   between Skip and the day / respawn buttons. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .fh.touch .rewardsbar {
+    top: calc(var(--safe-t) + 6px);
+    right: calc(var(--safe-r) + 118px);
+    gap: calc(1 * var(--u));
+  }
+  .fh.touch .rewardsbar .iconbtn {
+    width: calc(8 * var(--u));
+  }
+  .fh.touch .rewardsbar .iconbtn .ic {
+    width: calc(7 * var(--u));
+    height: calc(7 * var(--u));
+  }
+}

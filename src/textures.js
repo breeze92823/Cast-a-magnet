@@ -742,7 +742,7 @@ const smooth = (a, b, t) => {
 
 // Dock deck: rows of planks pressed into a grid of raised square studs (a toy
 // brick plate look), under a patchy dusting of snow. One tile = `studs` x `studs` cells.
-export function paintStudDeck(size = 512, studs = 8, seed = 77, { wood = '#c4895a', snow = 0.85 } = {}) {
+export function paintStudDeck(size = 512, studs = 8, seed = 77, { wood = '#c4895a', snow = 0.6 } = {}) {
   const rand = mulberry32(seed)
   const cell = size / studs
   const snowField = fbm(size, 4, 4, seed + 3)
@@ -783,7 +783,7 @@ export function paintStudDeck(size = 512, studs = 8, seed = 77, { wood = '#c4895
         h = 0.15
       }
       // Snow settles in drifts, thicker in the gaps between studs.
-      let s = smooth(0.5, 0.66, snowField[i]) * snow
+      let s = smooth(0.55, 0.7, snowField[i]) * snow
       if (h < 0.5) s = Math.min(1, s * 1.35 + 0.08 * snow)
       if (rand() < 0.012 * snow) s = Math.max(s, 0.75)
       heights[i] = h + s * 0.15
@@ -910,14 +910,15 @@ export function paintFishingMat(c, { color = '#4fd6e2', text = 'FISHING SPOT' } 
   ctx.lineWidth = 10
   ctx.strokeRect(5, 5, c.width - 10, c.height - 10)
   ctx.save()
-  ctx.globalAlpha = 0.6
-  fitText(ctx, text, c.width / 2, c.height / 2, c.width - 50, 86, shadeHex(color, 1.45), null)
+  ctx.globalAlpha = 0.75
+  fitText(ctx, text, c.width / 2, c.height / 2, c.width - 50, 86, shadeHex(color, 1.6), null)
   ctx.restore()
   return c
 }
 
-// The plot upgrade board at the end of every dock.
-export function paintUpgradeSign(c, { floor = 2, slots = 8, price = '$500M' } = {}) {
+// The plot upgrade board at the end of every dock: the next floor, its slots and price, and
+// what still blocks it (`note`, e.g. 'NEEDS REBIRTH 1'); `maxed` once every floor is built.
+export function paintUpgradeSign(c, { floor = 2, slots = 8, price = '', note = '', maxed = false } = {}) {
   c.width = 512
   c.height = 320
   const ctx = c.getContext('2d')
@@ -927,8 +928,14 @@ export function paintUpgradeSign(c, { floor = 2, slots = 8, price = '$500M' } = 
   ctx.fillRect(12, 12, c.width - 24, c.height - 24)
   const ol = '#3b2822'
   fitText(ctx, 'UPGRADE PLOT', c.width / 2, 58, 440, 46, '#f3dfcf', ol)
-  fitText(ctx, `FLOOR ${floor}`, c.width / 2, 130, 440, 80, '#ffffff', ol)
-  fitText(ctx, `+${slots} DISPLAY SLOTS`, c.width / 2, 200, 440, 38, '#a7ebff', ol)
-  fitText(ctx, price, c.width / 2, 262, 440, 60, '#b8f5a0', ol)
+  if (maxed) {
+    fitText(ctx, 'MAX FLOORS', c.width / 2, 150, 440, 78, '#ffe566', ol)
+    fitText(ctx, 'Your dock is fully built!', c.width / 2, 232, 440, 36, '#a7ebff', ol)
+    return c
+  }
+  fitText(ctx, `FLOOR ${floor}`, c.width / 2, 126, 440, 76, '#ffffff', ol)
+  fitText(ctx, `+${slots} DISPLAY SLOTS`, c.width / 2, 190, 440, 36, '#a7ebff', ol)
+  fitText(ctx, price, c.width / 2, note ? 238 : 256, 440, note ? 46 : 60, '#b8f5a0', ol)
+  if (note) fitText(ctx, note, c.width / 2, 286, 440, 30, '#ff9a8a', ol)
   return c
 }
